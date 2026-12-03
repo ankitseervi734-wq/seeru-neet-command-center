@@ -150,6 +150,37 @@ tbody tr:hover{background:rgba(214,180,95,.035)}
   .title{font-size:24px}.grid,.grid2,.formgrid,.formgrid.two{grid-template-columns:1fr}
   .card{padding:14px}.stat{font-size:25px}.actions{width:100%}.actions button{flex:1}
 }
+
+/* Mobile-first navigation: compact bottom tabs and a separate More drawer. */
+.more-menu{display:none}
+.more-menu.open{display:grid}
+.more-menu button{width:100%;text-align:left;background:#171a17;color:#e9dfc5;border:1px solid #49402c;box-shadow:none}
+.nav button[data-more-toggle]{display:none}
+@media(max-width:600px){
+ .app{display:block;min-height:100vh}
+ .side{position:fixed;z-index:60;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid #55472b;border-bottom:0;background:rgba(12,14,13,.97);backdrop-filter:blur(16px);box-shadow:0 -10px 30px #0008}
+ .brand,.tag,.sidefoot{display:none}
+ .nav{display:flex;align-items:stretch;justify-content:space-around;gap:3px;overflow:visible}
+ .nav button{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 3px;border-radius:10px;font-size:10px;line-height:1.15;white-space:nowrap;text-align:center}
+ .nav button:nth-child(n+5){display:none}
+ .nav button[data-more-toggle]{display:flex}
+ .nav button.active{background:rgba(214,180,95,.15);border-color:rgba(214,180,95,.28);color:#f5e4b0}
+ .main{padding:15px 12px calc(100px + env(safe-area-inset-bottom));max-width:none}
+ .top{gap:10px;margin-bottom:14px}
+ .title{font-size:23px}
+ .actions{width:100%}
+ .actions button{flex:1}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .grid2,.formgrid,.formgrid.two{grid-template-columns:1fr}
+ .card{padding:13px;border-radius:13px;margin-bottom:10px}
+ .stat{font-size:23px}
+ .item{gap:7px;padding:9px}
+ .item button{padding:8px 9px}
+ .item select{max-width:110px!important;font-size:12px;padding:8px 6px}
+ .more-menu{position:fixed;z-index:70;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));width:min(260px,calc(100vw - 20px));padding:8px;gap:6px;border:1px solid #66542f;border-radius:14px;background:#101210;box-shadow:0 16px 42px #000b}
+ .more-menu button{padding:12px;border-radius:10px}
+ .toast{left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));text-align:center}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 </style>
@@ -166,8 +197,15 @@ tbody tr:hover{background:rgba(214,180,95,.035)}
 <aside class="side">
  <div class="brand"><span class="gold">✚</span> SEERU</div><div class="tag">MEDICAL NEET COMMAND CENTER · 5 MONTHS</div>
  <nav class="nav" id="nav">
-  <button class="active" data-page="dashboard">◫ Dashboard</button><button data-page="syllabus">▤ Syllabus</button><button data-page="tasks">✓ Daily tasks</button><button data-page="revision">↻ Revision</button><button data-page="tests">▥ Test analyser</button><button data-page="mistakes">✎ Mistake notebook</button><button data-page="habits">◷ Habits</button><button data-page="roadmap">⌁ Roadmap</button><button data-page="analytics">▥ Analytics & backup</button>
+  <button class="active" data-page="dashboard">⌂ Home</button><button data-page="syllabus">▤ Syllabus</button><button data-page="tasks">✓ Tasks</button><button data-page="tests">▥ Tests</button><button data-more-toggle aria-expanded="false">••• More</button>
  </nav>
+ <div class="more-menu" id="moreMenu">
+  <button data-page="revision">↻ Revision</button>
+  <button data-page="mistakes">✎ Mistake notebook</button>
+  <button data-page="habits">◷ Habits</button>
+  <button data-page="roadmap">⌁ Roadmap</button>
+  <button data-page="analytics">▥ Analytics & backup</button>
+ </div>
  <div class="sidefoot">Saved automatically on this device.<br>Export a backup regularly.</div>
 </aside>
 <main class="main">
@@ -194,8 +232,21 @@ function pct(a,b){return b?Math.round(a/b*100):0}
 function progress(a,b){return `<div class="bar"><span style="width:${pct(a,b)}%"></span></div>`}
 function today(){return new Date().toISOString().slice(0,10)}
 function subjectStats(s){let a=data.chapters.filter(c=>c.subject===s),n=a.filter(c=>c.status==='Completed').length;return {n,total:a.length,p:pct(n,a.length)}}
-function go(page){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));render(page)}
-document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)go(b.dataset.page)});
+function go(page){
+ document.querySelectorAll('.nav button[data-page],.more-menu button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ const primary=['dashboard','syllabus','tasks','tests'];
+ document.querySelector('[data-more-toggle]')?.classList.toggle('active',!primary.includes(page));
+ const menu=document.getElementById('moreMenu');if(menu)menu.classList.remove('open');
+ document.querySelector('[data-more-toggle]')?.setAttribute('aria-expanded','false');
+ render(page)
+}
+document.getElementById('nav').addEventListener('click',e=>{
+ let more=e.target.closest('[data-more-toggle]');
+ if(more){let menu=document.getElementById('moreMenu');let open=menu.classList.toggle('open');more.setAttribute('aria-expanded',String(open));return}
+ let b=e.target.closest('[data-page]');if(b)go(b.dataset.page)
+});
+document.getElementById('moreMenu').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)go(b.dataset.page)});
+document.addEventListener('click',e=>{if(!e.target.closest('.side')){document.getElementById('moreMenu')?.classList.remove('open');document.querySelector('[data-more-toggle]')?.setAttribute('aria-expanded','false')}});
 document.getElementById('quickTask').onclick=()=>{go('tasks');setTimeout(()=>document.getElementById('taskName')?.focus(),30)};
 document.getElementById('backupTop').onclick=exportBackup;
 
