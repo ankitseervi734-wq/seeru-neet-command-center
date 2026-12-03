@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seeru-purple-shell-v2';
+const CACHE_NAME = 'seeru-medical-shell-v1';
 const APP_FILES = [
   './',
   './index.html',
