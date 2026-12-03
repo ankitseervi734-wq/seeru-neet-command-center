@@ -226,6 +226,7 @@ const seed={
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch(e){data=structuredClone(seed)}
 data.settings=data.settings||{reminderTime:'06:30'};
 data.settings.coach=data.settings.coach||{nextTestDate:'',testSyllabus:'',boards:true,boardExamDate:''};
+data.settings.upcomingTest=data.settings.upcomingTest||{date:'',chapterIds:[]};data.settings.upcomingTest.chapterIds=data.settings.upcomingTest.chapterIds||[];
 data.wellness=data.wellness||{waterLogs:{}};data.wellness.waterLogs=data.wellness.waterLogs||{};
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -289,7 +290,7 @@ const pages={
  <div class="card"><div class="muted small">TODAY'S TASKS</div><div class="stat">${tdone}/${todayTasks.length}</div><div class="muted small">Tasks completed</div>${progress(tdone,todayTasks.length)}</div>
  <div class="card"><div class="muted small">TESTS LOGGED</div><div class="stat">${data.tests.length}</div><div class="muted small">Practice and mock tests</div></div>
  <div class="card"><div class="muted small">MISTAKES CAPTURED</div><div class="stat">${data.mistakes.length}</div><div class="muted small">Errors to learn from</div></div></div>
- <div class="card" id="studyCoach"><div class="sectionhead"><h2>✦ SEERU Study Coach</h2><span class="pill good">AUTO PLAN</span></div><p class="muted small">Your daily priorities are generated from chapter strength, completion, mistake patterns and the test syllabus you enter. NEET stays the main focus, with board practice included.</p><div class="formgrid two"><div class="field"><label>Next NEET / coaching test date</label><input id="coachTestDate" type="date" value="${esc(data.settings.coach.nextTestDate||'')}"></div><div class="field"><label>Class 12 board exam date (if known)</label><input id="coachBoardDate" type="date" value="${esc(data.settings.coach.boardExamDate||'')}"></div></div><div class="field" style="margin-top:9px"><label>Upcoming test syllabus (chapter names, comma-separated)</label><textarea id="coachTestSyllabus" rows="2" placeholder="e.g. Ray Optics, Coordination Compounds, Human Reproduction">${esc(data.settings.coach.testSyllabus||'')}</textarea></div><div class="row" style="margin-top:9px;flex-wrap:wrap"><label class="row small muted"><input id="coachBoards" type="checkbox" style="width:17px" ${data.settings.coach.boards!==false?'checked':''}> Include Class 12 board practice</label><button id="saveCoach">Save details & refresh plan</button></div><div style="margin-top:14px"><div class="sectionhead"><h2>Today's recommended priorities</h2><span class="pill">${data.tasks.filter(t=>t.date===today()&&t.coachGenerated&&!t.done).length} pending</span></div>${coachTodayHtml()}</div></div>
+ <div class="card" id="studyCoach"><div class="sectionhead"><h2>✦ SEERU Study Coach</h2><span class="pill good">AUTO PLAN</span></div><p class="muted small">Select chapters from your Seeru syllabus once. The Study Coach automatically puts these chapters first and increases their urgency as the test approaches.</p><div class="formgrid two"><div class="field"><label>Upcoming test date</label><input id="upcomingTestDate" type="date" value="${esc(data.settings.upcomingTest.date||'')}"><span class="pill warn">${esc(upcomingTestLabel())}</span></div><div class="field"><label>Class 12 board exam date (if known)</label><input id="coachBoardDate" type="date" value="${esc(data.settings.coach.boardExamDate||'')}"></div></div><div class="field" style="margin-top:12px"><div class="sectionhead"><h2>Upcoming test syllabus</h2><span class="pill good">${(data.settings.upcomingTest.chapterIds||[]).length} selected</span></div>${upcomingTestChaptersHtml()}</div><div class="row" style="margin-top:12px;flex-wrap:wrap"><label class="row small muted"><input id="coachBoards" type="checkbox" style="width:17px" ${data.settings.coach.boards!==false?'checked':''}> Include Class 12 board practice</label><button id="saveCoach">Save test syllabus & auto-prioritize</button></div><div style="margin-top:14px"><div class="sectionhead"><h2>Today's recommended priorities</h2><span class="pill">${data.tasks.filter(t=>t.date===today()&&t.coachGenerated&&!t.done).length} pending</span></div>${coachTodayHtml()}</div></div>
  <div class="grid2">
   <div class="card"><div class="sectionhead"><h2>✦ Daily motivation</h2><span class="pill">Quote of the day</span></div><div class="stat" style="font-size:19px;line-height:1.5;white-space:normal">“${esc(dailyQuote())}”</div><div class="muted small">Keep it simple: choose the next useful action and begin.</div></div>
   <div class="card"><div class="sectionhead"><h2>💧 Water tracker</h2><span class="pill">Today</span></div><div class="row between"><div><div class="stat">${waterCount()}</div><div class="muted small">glasses logged today</div></div><div class="row"><button id="waterAdd">＋ Glass</button><button class="secondary" id="waterUndo">−</button></div></div><div class="footerhint">Log a glass whenever you drink water. This is a simple tracker, not a fixed daily requirement.</div></div>
@@ -325,23 +326,27 @@ function dailyQuote(){const d=new Date();const day=Math.floor(Date.UTC(d.getFull
 function waterCount(){return Number(data.wellness.waterLogs[today()]||0)}
 function coachRank(c){
  const mistakeCount=data.mistakes.filter(m=>m.subject===c.subject&&((m.topic||'').toLowerCase().includes(c.name.toLowerCase())||(c.name.toLowerCase().includes((m.topic||'').toLowerCase())&&(m.topic||'').length>3))).length;
- const syllabus=(data.settings.coach.testSyllabus||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
- const inTest=syllabus.some(x=>c.name.toLowerCase().includes(x)||x.includes(c.name.toLowerCase()));
- return (c.status==='Not started'?5:c.status==='In progress'?3:0)+(c.strength==='Weak'?5:c.strength==='Average'?2:0)+Math.min(6,mistakeCount*2)+(inTest?12:0);
+ const test=data.settings.upcomingTest||{chapterIds:[],date:''},inTest=(test.chapterIds||[]).some(id=>String(id)===String(c.id));
+ const days=test.date?Math.ceil((new Date(test.date+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000):999;
+ const urgency=inTest?Math.max(30,100-Math.max(0,days)*3):0;
+ return urgency+(c.status==='Not started'?5:c.status==='In progress'?3:0)+(c.strength==='Weak'?5:c.strength==='Average'?2:0)+Math.min(6,mistakeCount*2);
+}
+function upcomingTestLabel(){const t=data.settings.upcomingTest||{},n=(t.chapterIds||[]).length;if(!t.date)return 'Add your test date';const days=Math.ceil((new Date(t.date+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000);return days<0?'Test date passed':days===0?'Test is today':days+' days left';}
+function upcomingTestChaptersHtml(){
+ const t=data.settings.upcomingTest||{chapterIds:[]},ids=t.chapterIds||[];
+ if(!data.chapters.length)return '<div class="empty">Add chapters in Syllabus first.</div>';
+ return '<div class="formgrid two">'+['Physics','Chemistry','Biology'].map(subject=>'<div class="field"><b>'+subject+'</b>'+data.chapters.filter(c=>c.subject===subject).map(c=>'<label class="row small" style="gap:8px;margin:7px 0"><input type="checkbox" data-testchapter="'+esc(c.id)+'" '+(ids.some(id=>String(id)===String(c.id))?'checked':'')+' style="width:17px;flex:0 0 auto"><span>'+esc(c.name)+'</span></label>').join('')+'</div>').join('')+'</div>';
 }
 function generateCoachTasks(){
  const d=today(), existing=data.tasks.filter(t=>t.date===d&&t.coachGenerated);
  if(existing.length)return;
- const pending=data.tasks.filter(t=>t.date===d&&!t.done);
- const slots=Math.max(0,3-pending.length);if(!slots)return;
+ const pending=data.tasks.filter(t=>t.date===d&&!t.done),slots=Math.max(0,3-pending.length);if(!slots)return;
+ const test=data.settings.upcomingTest||{chapterIds:[],date:''},selected=(test.chapterIds||[]).map(id=>data.chapters.find(c=>String(c.id)===String(id))).filter(Boolean);
  const ranked=data.chapters.filter(c=>c.status!=='Completed').sort((a,b)=>coachRank(b)-coachRank(a));
- const chosen=[];
- for(const c of ranked){if(chosen.length>=Math.min(2,slots))break;chosen.push(c)}
- chosen.forEach((c,i)=>data.tasks.push({id:Date.now()+i,name:(data.settings.coach.testSyllabus&&data.settings.coach.testSyllabus.toLowerCase().includes(c.name.toLowerCase())?'TEST SYLLABUS: ':'NEET PRIORITY: ')+c.name+' — revise concepts + solve 25 MCQs',subject:c.subject,date:d,priority:'High',minutes:75,done:false,coachGenerated:true}));
- if(data.settings.coach.boards!==false&&chosen.length<slots){
-  const boardChapter=ranked.find(c=>!chosen.some(x=>x.id===c.id))||data.chapters.find(c=>c.status!=='Completed');
-  if(boardChapter)data.tasks.push({id:Date.now()+99,name:'BOARDS: NCERT written recall + 5 written questions — '+boardChapter.name,subject:'Boards · '+boardChapter.subject,date:d,priority:'Medium',minutes:40,done:false,coachGenerated:true});
- }
+ const chosen=[...selected];
+ ranked.forEach(c=>{if(chosen.length<Math.min(2,slots)&&!chosen.some(x=>String(x.id)===String(c.id)))chosen.push(c)});
+ chosen.slice(0,Math.min(2,slots)).forEach((c,i)=>{const isTest=selected.some(x=>String(x.id)===String(c.id));data.tasks.push({id:Date.now()+i,name:(isTest?'🔥 UPCOMING TEST — ':'NEET PRIORITY — ')+c.name+' · revise + solve 25 MCQs',subject:c.subject,date:d,priority:isTest?'High':'High',minutes:75,done:false,coachGenerated:true})});
+ if(data.settings.coach.boards!==false&&chosen.length<slots){const boardChapter=ranked.find(c=>!chosen.some(x=>String(x.id)===String(c.id)))||data.chapters.find(c=>c.status!=='Completed');if(boardChapter)data.tasks.push({id:Date.now()+99,name:'BOARDS: NCERT recall + written practice — '+boardChapter.name,subject:'Boards · '+boardChapter.subject,date:d,priority:'Medium',minutes:40,done:false,coachGenerated:true})}
  save();
 }
 function coachTodayHtml(){
@@ -357,7 +362,7 @@ function wire(page){
  if(page==='dashboard'){
   $('waterAdd').onclick=()=>{data.wellness.waterLogs[today()]=waterCount()+1;save();render('dashboard');toast('Water logged')};
   $('waterUndo').onclick=()=>{data.wellness.waterLogs[today()]=Math.max(0,waterCount()-1);save();render('dashboard')};
-  $('saveCoach').onclick=()=>{data.settings.coach.nextTestDate=$('coachTestDate').value;data.settings.coach.boardExamDate=$('coachBoardDate').value;data.settings.coach.testSyllabus=$('coachTestSyllabus').value;data.settings.coach.boards=$('coachBoards').checked;data.tasks=data.tasks.filter(t=>!(t.date===today()&&t.coachGenerated&&!t.done));save();generateCoachTasks();render('dashboard');toast('Study Coach plan updated')};
+  $('saveCoach').onclick=()=>{data.settings.upcomingTest.date=$('upcomingTestDate').value;data.settings.upcomingTest.chapterIds=Array.from(document.querySelectorAll('[data-testchapter]:checked')).map(x=>x.dataset.testchapter);data.settings.coach.boardExamDate=$('coachBoardDate').value;data.settings.coach.boards=$('coachBoards').checked;data.tasks=data.tasks.filter(t=>!(t.date===today()&&t.coachGenerated));save();generateCoachTasks();render('dashboard');toast('Test syllabus saved — priorities updated')};
   $('enableNotifications').onclick=askNotificationPermission;
   $('saveReminder').onclick=()=>{data.settings.reminderTime=$('reminderTime').value||'06:30';save();scheduleMorningReminder();toast('Morning reminder saved')};
   if('Notification' in window && $('notifyStatus'))$('notifyStatus').textContent=Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Blocked in browser settings':'Not enabled';
