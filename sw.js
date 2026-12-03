@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seeru-restore-v4';
+const CACHE_NAME = 'seeru-daily-tracker-v6';
 const APP_FILES = [
   './',
   './index.html',
