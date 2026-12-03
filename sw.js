@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seeru-upcoming-test-priority-v5';
+const CACHE_NAME = 'seeru-restore-v4';
 const APP_FILES = [
   './',
   './index.html',
