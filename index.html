@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="app-loading">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SEERU | NEET MEDICAL COMMAND</title>
@@ -23,6 +23,8 @@
   --shadow:0 16px 42px rgba(0,0,0,.24);
 }
 *{box-sizing:border-box}
+html.app-loading .app{visibility:hidden}
+html:not(.app-loading) .app{visibility:visible}
 html{min-height:100%;background:var(--bg)}
 body{
   margin:0;min-height:100vh;color:var(--text);
@@ -279,7 +281,7 @@ function scheduleMorningReminder(){
 function render(page='dashboard'){
  const titles={partner:['SEERU Study Partner','Your daily planner and test-preparation commander.'],dashboard:['Dashboard','Focus on today’s work. Progress follows.'],syllabus:['Syllabus tracker','Manage chapters, tasks and preparation strength.'],tasks:['Daily task manager','Turn your plan into focused study sessions.'],revision:['Revision manager','Schedule and track spaced revision.'],tests:['Test analyser','Understand scores, accuracy and weak subjects.'],mistakes:['Mistake notebook','Capture errors and make sure they do not repeat.'],habits:['Habit tracker','Build consistency one day at a time.'],roadmap:['Five-month roadmap','A flexible direction, not a rigid timetable.'],analytics:['Analytics & backup','See your trends and protect your data.']};
  document.getElementById('pageTitle').textContent=titles[page][0];document.getElementById('pageSub').textContent=titles[page][1];document.getElementById('eyebrow').textContent='SEERU MEDICAL COMMAND · NEET PREPARATION · '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}); 
- let el=document.getElementById('content');el.innerHTML=pages[page]();wire(page);
+ let el=document.getElementById('content');el.innerHTML=pages[page]();wire(page);document.documentElement.classList.remove('app-loading');
 }
 const pages={
  partner(){
