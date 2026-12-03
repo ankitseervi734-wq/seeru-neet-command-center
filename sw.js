@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seeru-dashboard-wellness-v4';
+const CACHE_NAME = 'seeru-upcoming-test-priority-v5';
 const APP_FILES = [
   './',
   './index.html',
