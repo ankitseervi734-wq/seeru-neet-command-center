@@ -152,8 +152,66 @@ tbody tr:hover{background:rgba(214,180,95,.035)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+/* SEERU refined medical-purple identity */
+:root{
+  --bg:#090711;--panel:#141020;--panel2:#1c1630;
+  --line:#40305f;--line-soft:#302344;
+  --text:#f3efff;--muted:#b4a9ca;
+  --gold:#a882f2;--gold-bright:#d0baff;--gold-deep:#6e4cb5;
+  --green:#a9cfbd;--amber:#c5a7ff;--red:#ee9aa8;
+  --shadow:0 16px 42px rgba(0,0,0,.28);
+}
+body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(130,82,214,.14),transparent 35%),
+  radial-gradient(ellipse at 92% 82%,rgba(86,52,148,.11),transparent 32%),
+  var(--bg);
+}
+button{
+ background:linear-gradient(135deg,#d0baff 0%,#8e62df 100%);
+ color:#160e25;box-shadow:0 5px 16px rgba(154,111,235,.16);
+}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--gold-bright)}
+button.secondary{background:#241a38;color:#d9c8ff;border-color:#59427e}
+button.secondary:hover{background:#302247;border-color:#a882f2}
+input,select,textarea{background:#100b1b;border-color:#403052}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(168,130,242,.13)}
+select option{background:#141020}
+.side{background:linear-gradient(180deg,#120d20 0%,#0b0912 100%);border-right-color:#38284f}
+.brand .gold{color:var(--gold-bright);text-shadow:0 0 16px rgba(168,130,242,.22)}
+.tag,.eyebrow{color:#b999ff}
+.nav button.active,.nav button:hover{
+ background:linear-gradient(100deg,rgba(168,130,242,.19),rgba(168,130,242,.045));
+ color:#e6d9ff;border-color:rgba(168,130,242,.32)
+}
+.top{border-bottom-color:rgba(168,130,242,.2)}
+.card{background:linear-gradient(145deg,rgba(25,19,39,.98),rgba(15,12,24,.98));border-color:#40305f}
+.card:before{background:linear-gradient(90deg,transparent,rgba(190,159,255,.38),transparent)}
+.stat,.metric{color:var(--gold-bright)}
+.bar{background:#2a203a;border-color:#46345e}
+.bar span{background:linear-gradient(90deg,#7852c2,#d0baff);box-shadow:0 0 12px rgba(168,130,242,.25)}
+.sectionhead h2{color:#eee7ff}
+.field label{color:#cbb9ef}
+.item{background:#100b1b;border-color:#352744}
+.item:hover{border-color:#7658a9;background:#171022}
+.item input[type=checkbox]{accent-color:var(--gold)}
+.pill{background:#281d3c;color:#ddceff;border-color:#574177}
+.pill.good{background:#182b27;color:#b5dfce;border-color:#376154}
+.pill.warn{background:#2b2040;color:#d7c3ff;border-color:#624b8e}
+.pill.bad{background:#38202b;color:#ffb5c2;border-color:#704151}
+.tabs button{background:#191226;color:#b4a9ca;border-color:#403052}
+.tabs button.active{background:linear-gradient(135deg,#d0baff,#8e62df);color:#160e25;border-color:#b999ff}
+th{color:#c7afff}
+tbody tr:hover{background:rgba(168,130,242,.045)}
+.toast{background:#1a1328;color:#e9dcff;border-color:#6e51a0}
+.notifybox{border-color:#6b4a9f;background:linear-gradient(140deg,#1c1530,#110d1c)}
+.achievement{background:linear-gradient(120deg,#171126,#302047);border-color:#b999ff;color:#f2eaff}
+.gold{color:var(--gold-bright)}
+.confetti{background:#a882f2}
+
 </style>
-<meta name="theme-color" content="#080808">
+<meta name="theme-color" content="#090711">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./SEERU_GitHub_Pages_Upload/icons/icon-192.png">
 <link rel="apple-touch-icon" href="./SEERU_GitHub_Pages_Upload/icons/icon-192.png">
