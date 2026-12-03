@@ -225,9 +225,6 @@ const seed={
 };
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch(e){data=structuredClone(seed)}
 data.settings=data.settings||{reminderTime:'06:30'};
-data.settings.coach=data.settings.coach||{nextTestDate:'',testSyllabus:'',boards:true,boardExamDate:''};
-data.settings.upcomingTest=data.settings.upcomingTest||{date:'',chapterIds:[]};data.settings.upcomingTest.chapterIds=data.settings.upcomingTest.chapterIds||[];
-data.wellness=data.wellness||{waterLogs:{}};data.wellness.waterLogs=data.wellness.waterLogs||{};
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
@@ -284,17 +281,12 @@ function render(page='dashboard'){
  let el=document.getElementById('content');el.innerHTML=pages[page]();wire(page);
 }
 const pages={
- dashboard(){generateCoachTasks();let total=data.chapters.length,done=data.chapters.filter(c=>c.status==='Completed').length,todayTasks=data.tasks.filter(t=>t.date===today()),tdone=todayTasks.filter(t=>t.done).length,last=data.tests.at(-1);
+ dashboard(){let total=data.chapters.length,done=data.chapters.filter(c=>c.status==='Completed').length,todayTasks=data.tasks.filter(t=>t.date===today()),tdone=todayTasks.filter(t=>t.done).length,last=data.tests.at(-1);
  return `<div class="grid">
  <div class="card"><div class="muted small">SYLLABUS COMPLETED</div><div class="stat">${pct(done,total)}%</div><div class="muted small">${done} / ${total} chapters</div>${progress(done,total)}</div>
  <div class="card"><div class="muted small">TODAY'S TASKS</div><div class="stat">${tdone}/${todayTasks.length}</div><div class="muted small">Tasks completed</div>${progress(tdone,todayTasks.length)}</div>
  <div class="card"><div class="muted small">TESTS LOGGED</div><div class="stat">${data.tests.length}</div><div class="muted small">Practice and mock tests</div></div>
  <div class="card"><div class="muted small">MISTAKES CAPTURED</div><div class="stat">${data.mistakes.length}</div><div class="muted small">Errors to learn from</div></div></div>
- <div class="card" id="studyCoach"><div class="sectionhead"><h2>✦ SEERU Study Coach</h2><span class="pill good">AUTO PLAN</span></div><p class="muted small">Select chapters from your Seeru syllabus once. The Study Coach automatically puts these chapters first and increases their urgency as the test approaches.</p><div class="formgrid two"><div class="field"><label>Upcoming test date</label><input id="upcomingTestDate" type="date" value="${esc(data.settings.upcomingTest.date||'')}"><span class="pill warn">${esc(upcomingTestLabel())}</span></div><div class="field"><label>Class 12 board exam date (if known)</label><input id="coachBoardDate" type="date" value="${esc(data.settings.coach.boardExamDate||'')}"></div></div><div class="field" style="margin-top:12px"><div class="sectionhead"><h2>Upcoming test syllabus</h2><span class="pill good">${(data.settings.upcomingTest.chapterIds||[]).length} selected</span></div>${upcomingTestChaptersHtml()}</div><div class="row" style="margin-top:12px;flex-wrap:wrap"><label class="row small muted"><input id="coachBoards" type="checkbox" style="width:17px" ${data.settings.coach.boards!==false?'checked':''}> Include Class 12 board practice</label><button id="saveCoach">Save test syllabus & auto-prioritize</button></div><div style="margin-top:14px"><div class="sectionhead"><h2>Today's recommended priorities</h2><span class="pill">${data.tasks.filter(t=>t.date===today()&&t.coachGenerated&&!t.done).length} pending</span></div>${coachTodayHtml()}</div></div>
- <div class="grid2">
-  <div class="card"><div class="sectionhead"><h2>✦ Daily motivation</h2><span class="pill">Quote of the day</span></div><div class="stat" style="font-size:19px;line-height:1.5;white-space:normal">“${esc(dailyQuote())}”</div><div class="muted small">Keep it simple: choose the next useful action and begin.</div></div>
-  <div class="card"><div class="sectionhead"><h2>💧 Water tracker</h2><span class="pill">Today</span></div><div class="row between"><div><div class="stat">${waterCount()}</div><div class="muted small">glasses logged today</div></div><div class="row"><button id="waterAdd">＋ Glass</button><button class="secondary" id="waterUndo">−</button></div></div><div class="footerhint">Log a glass whenever you drink water. This is a simple tracker, not a fixed daily requirement.</div></div>
- </div>
  <div class="grid2"><div class="card"><div class="sectionhead"><h2>Subject progress</h2><span class="pill">Live</span></div>${['Physics','Chemistry','Biology'].map(s=>{let x=subjectStats(s);return `<div style="margin:14px 0"><div class="row between"><b>${s}</b><span class="muted small">${x.n}/${x.total} · ${x.p}%</span></div>${progress(x.n,x.total)}</div>`}).join('')}</div>
  <div class="card"><div class="sectionhead"><h2>Today's focus</h2><button class="secondary" data-go="tasks">Open tasks</button></div>${todayTasks.length?todayTasks.map(t=>`<div class="item"><input type="checkbox" data-taskcheck="${t.id}" ${t.done?'checked':''}><main><strong>${esc(t.name)}</strong><small>${esc(t.subject)} · ${esc(t.priority)}</small></main></div>`).join(''):'<div class="empty">No tasks added for today yet.</div>'}
  <div class="sectionhead" style="margin-top:18px"><h2>Latest test</h2><button class="secondary" data-go="tests">View tests</button></div>${last?`<div class="metric">${last.score} marks <span class="muted small">· ${esc(last.name)}</span></div><div class="muted small">${last.date} · Accuracy ${last.accuracy}%</div>`:'<div class="muted small">Log your first test to see your trend.</div>'}</div></div>
@@ -313,56 +305,12 @@ const pages={
  analytics(){let bySubject=['Physics','Chemistry','Biology'].map(s=>{let x=subjectStats(s);return `<div style="margin:12px 0"><div class="row between"><b>${s}</b><span class="muted small">${x.p}% · ${x.n}/${x.total}</span></div>${progress(x.n,x.total)}</div>`}).join('');let avg=data.tests.length?Math.round(data.tests.reduce((a,t)=>a+t.score,0)/data.tests.length):0;return `<div class="grid"><div class="card"><div class="muted small">CHAPTER COMPLETION</div><div class="stat">${pct(data.chapters.filter(c=>c.status==='Completed').length,data.chapters.length)}%</div></div><div class="card"><div class="muted small">TEST AVERAGE</div><div class="stat">${avg}</div></div><div class="card"><div class="muted small">REVISION COMPLETED</div><div class="stat">${data.revisions.filter(r=>r.done).length}/${data.revisions.length}</div></div><div class="card"><div class="muted small">MISTAKE LOG</div><div class="stat">${data.mistakes.length}</div></div></div><div class="grid2"><div class="card"><h2 style="font-size:17px">Subject progress</h2>${bySubject}</div><div class="card"><h2 style="font-size:17px">Test score trend</h2>${data.tests.length?data.tests.map(t=>`<div style="margin:10px 0"><div class="row between"><span class="small">${esc(t.name)}</span><b>${t.score}</b></div>${progress(Math.max(0,t.score),t.max)}</div>`).join(''):'<div class="empty">Add test results to see your trend.</div>'}</div></div><div class="card"><div class="sectionhead"><h2>Backup & restore</h2><span class="pill good">Local-first</span></div><p class="muted small">Your data is saved in this browser on this device. Export a JSON backup to keep a copy or move it to another device.</p><div class="actions"><button id="exportBtn">↓ Export backup</button><label class="secondary" style="padding:10px 13px;border-radius:10px;cursor:pointer;font-weight:700">↑ Import backup<input id="importFile" type="file" accept=".json,application/json" style="display:none"></label><button class="danger" id="resetData">Reset all data</button></div><p class="footerhint">Tip: export after major updates. Clearing browser data may remove this device's saved copy.</p></div>`}
 };
 function chapterList(filter){let arr=data.chapters.filter(c=>filter==='All'||c.subject===filter);return `<div class="card"><div class="list">${arr.map(c=>`<div class="item"><main><strong>${esc(c.name)}</strong><small>${c.subject} · ${c.tasks.length} tasks</small></main><select data-status="${c.id}" style="max-width:135px"><option ${c.status==='Not started'?'selected':''}>Not started</option><option ${c.status==='In progress'?'selected':''}>In progress</option><option ${c.status==='Completed'?'selected':''}>Completed</option></select><select data-strength="${c.id}" style="max-width:115px"><option ${c.strength==='Weak'?'selected':''}>Weak</option><option ${c.strength==='Average'?'selected':''}>Average</option><option ${c.strength==='Strong'?'selected':''}>Strong</option></select><button class="secondary" data-chaptertask="${c.id}">Tasks</button><button class="danger" data-delchapter="${c.id}">×</button></div>${c.tasks.length?`<div class="muted small" style="padding:0 12px 7px">${c.tasks.map(t=>`${t.done?'✓':'○'} ${esc(t.name)}`).join(' · ')}</div>`:''}`).join('')}</div></div>`}
-const seeruQuotes=[
- "Small progress is still progress. Show up for today's session.",
- "You don't need a perfect day. You need a focused next step.",
- "One chapter at a time. Keep building your NEET foundation.",
- "Consistency beats last-minute panic. Start with one task.",
- "Your mistakes are feedback. Learn the pattern and move forward.",
- "Stay patient with the process; keep your effort honest.",
- "A focused 45 minutes can change the direction of your day."
-];
-function dailyQuote(){const d=new Date();const day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);return seeruQuotes[((day%seeruQuotes.length)+seeruQuotes.length)%seeruQuotes.length]}
-function waterCount(){return Number(data.wellness.waterLogs[today()]||0)}
-function coachRank(c){
- const mistakeCount=data.mistakes.filter(m=>m.subject===c.subject&&((m.topic||'').toLowerCase().includes(c.name.toLowerCase())||(c.name.toLowerCase().includes((m.topic||'').toLowerCase())&&(m.topic||'').length>3))).length;
- const test=data.settings.upcomingTest||{chapterIds:[],date:''},inTest=(test.chapterIds||[]).some(id=>String(id)===String(c.id));
- const days=test.date?Math.ceil((new Date(test.date+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000):999;
- const urgency=inTest?Math.max(30,100-Math.max(0,days)*3):0;
- return urgency+(c.status==='Not started'?5:c.status==='In progress'?3:0)+(c.strength==='Weak'?5:c.strength==='Average'?2:0)+Math.min(6,mistakeCount*2);
-}
-function upcomingTestLabel(){const t=data.settings.upcomingTest||{},n=(t.chapterIds||[]).length;if(!t.date)return 'Add your test date';const days=Math.ceil((new Date(t.date+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000);return days<0?'Test date passed':days===0?'Test is today':days+' days left';}
-function upcomingTestChaptersHtml(){
- const t=data.settings.upcomingTest||{chapterIds:[]},ids=t.chapterIds||[];
- if(!data.chapters.length)return '<div class="empty">Add chapters in Syllabus first.</div>';
- return '<div class="formgrid two">'+['Physics','Chemistry','Biology'].map(subject=>'<div class="field"><b>'+subject+'</b>'+data.chapters.filter(c=>c.subject===subject).map(c=>'<label class="row small" style="gap:8px;margin:7px 0"><input type="checkbox" data-testchapter="'+esc(c.id)+'" '+(ids.some(id=>String(id)===String(c.id))?'checked':'')+' style="width:17px;flex:0 0 auto"><span>'+esc(c.name)+'</span></label>').join('')+'</div>').join('')+'</div>';
-}
-function generateCoachTasks(){
- const d=today(), existing=data.tasks.filter(t=>t.date===d&&t.coachGenerated);
- if(existing.length)return;
- const pending=data.tasks.filter(t=>t.date===d&&!t.done),slots=Math.max(0,3-pending.length);if(!slots)return;
- const test=data.settings.upcomingTest||{chapterIds:[],date:''},selected=(test.chapterIds||[]).map(id=>data.chapters.find(c=>String(c.id)===String(id))).filter(Boolean);
- const ranked=data.chapters.filter(c=>c.status!=='Completed').sort((a,b)=>coachRank(b)-coachRank(a));
- const chosen=[...selected];
- ranked.forEach(c=>{if(chosen.length<Math.min(2,slots)&&!chosen.some(x=>String(x.id)===String(c.id)))chosen.push(c)});
- chosen.slice(0,Math.min(2,slots)).forEach((c,i)=>{const isTest=selected.some(x=>String(x.id)===String(c.id));data.tasks.push({id:Date.now()+i,name:(isTest?'🔥 UPCOMING TEST — ':'NEET PRIORITY — ')+c.name+' · revise + solve 25 MCQs',subject:c.subject,date:d,priority:isTest?'High':'High',minutes:75,done:false,coachGenerated:true})});
- if(data.settings.coach.boards!==false&&chosen.length<slots){const boardChapter=ranked.find(c=>!chosen.some(x=>String(x.id)===String(c.id)))||data.chapters.find(c=>c.status!=='Completed');if(boardChapter)data.tasks.push({id:Date.now()+99,name:'BOARDS: NCERT recall + written practice — '+boardChapter.name,subject:'Boards · '+boardChapter.subject,date:d,priority:'Medium',minutes:40,done:false,coachGenerated:true})}
- save();
-}
-function coachTodayHtml(){
- const list=data.tasks.filter(t=>t.date===today()&&t.coachGenerated);
- if(!list.length)return '<div class="empty">Today's tasks are already full, or your syllabus is complete. Clear space in Tasks or update your syllabus to refresh recommendations.</div>';
- return '<div class="list">'+list.map(t=>'<div class="item"><input type="checkbox" data-taskcheck="'+t.id+'" '+(t.done?'checked':'')+'><main><strong>'+esc(t.name)+'</strong><small>'+esc(t.subject)+' · '+esc(t.minutes)+' min · '+esc(t.priority)+'</small></main></div>').join('')+'</div>';
-}
 function taskList(date){let a=data.tasks.filter(t=>t.date===date);return a.length?`<div class="list">${a.map(t=>`<div class="item"><input type="checkbox" data-taskcheck="${t.id}" ${t.done?'checked':''}><main><strong>${esc(t.name)}</strong><small>${esc(t.subject)} · ${esc(t.priority)} · ${t.minutes||'—'} min</small></main><button class="danger" data-deltask="${t.id}">×</button></div>`).join('')}</div>`:'<div class="empty">No tasks for this date.</div>'}
 function wire(page){
  const $=id=>document.getElementById(id);
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll('[data-taskcheck]').forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.taskcheck);if(t)t.done=x.checked;save();if(x.checked)celebrate('Task completed!');render(page)});
  if(page==='dashboard'){
-  $('waterAdd').onclick=()=>{data.wellness.waterLogs[today()]=waterCount()+1;save();render('dashboard');toast('Water logged')};
-  $('waterUndo').onclick=()=>{data.wellness.waterLogs[today()]=Math.max(0,waterCount()-1);save();render('dashboard')};
-  $('saveCoach').onclick=()=>{data.settings.upcomingTest.date=$('upcomingTestDate').value;data.settings.upcomingTest.chapterIds=Array.from(document.querySelectorAll('[data-testchapter]:checked')).map(x=>x.dataset.testchapter);data.settings.coach.boardExamDate=$('coachBoardDate').value;data.settings.coach.boards=$('coachBoards').checked;data.tasks=data.tasks.filter(t=>!(t.date===today()&&t.coachGenerated));save();generateCoachTasks();render('dashboard');toast('Test syllabus saved — priorities updated')};
   $('enableNotifications').onclick=askNotificationPermission;
   $('saveReminder').onclick=()=>{data.settings.reminderTime=$('reminderTime').value||'06:30';save();scheduleMorningReminder();toast('Morning reminder saved')};
   if('Notification' in window && $('notifyStatus'))$('notifyStatus').textContent=Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Blocked in browser settings':'Not enabled';
