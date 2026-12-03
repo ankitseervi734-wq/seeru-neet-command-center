@@ -312,7 +312,7 @@ function wire(page){
  const $=id=>document.getElementById(id);
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll('[data-taskcheck]').forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.taskcheck);if(t)t.done=x.checked;save();if(x.checked)celebrate('Task completed!');render(page)});
- if(page==='partner'){$('savePartner').onclick=()=>{const names=$('partnerSyllabus').value.split(/\\n+/).map(x=>x.trim()).filter(Boolean);data.settings.studyPartner={testDate:$('partnerTestDate').value,boardDate:$('partnerBoardDate').value,syllabus:names};save();render('partner');toast('Study plan updated')};}
+ if(page==='partner'){$('savePartner').onclick=()=>{const names=$('partnerSyllabus').value.split(/\n+/).map(x=>x.trim()).filter(Boolean);data.settings.studyPartner={testDate:$('partnerTestDate').value,boardDate:$('partnerBoardDate').value,syllabus:names};save();render('partner');toast('Study plan updated')};}
  if(page==='dashboard'){
   $('enableNotifications').onclick=askNotificationPermission;
   $('saveReminder').onclick=()=>{data.settings.reminderTime=$('reminderTime').value||'06:30';save();scheduleMorningReminder();toast('Morning reminder saved')};
