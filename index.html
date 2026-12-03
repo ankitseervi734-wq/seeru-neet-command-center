@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEERU | NEET MEDICAL COMMAND</title>
+<style>
+
+:root{
+  color-scheme:dark;
+  --bg:#080909;
+  --panel:#111312;
+  --panel2:#171a17;
+  --line:#393326;
+  --line-soft:#28271f;
+  --text:#f4f0e5;
+  --muted:#aaa596;
+  --gold:#d6b45f;
+  --gold-bright:#f0d98e;
+  --gold-deep:#94763a;
+  --green:#b8c89a;
+  --amber:#e6c878;
+  --red:#e58d82;
+  --shadow:0 16px 42px rgba(0,0,0,.24);
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(190,154,74,.09),transparent 34%),
+    radial-gradient(ellipse at 92% 82%,rgba(121,101,54,.06),transparent 30%),
+    var(--bg);
+  font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.01em;
+}
+button,input,select,textarea{font:inherit}
+button{
+  cursor:pointer;border:1px solid transparent;border-radius:10px;padding:10px 14px;
+  background:linear-gradient(135deg,#f0d98e 0%,#c5a14c 100%);color:#17140c;
+  font-weight:800;box-shadow:0 5px 16px rgba(190,155,73,.13);
+  transition:transform .16s ease,filter .16s ease,border-color .16s ease,background .16s ease;
+}
+button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
+button.secondary{background:#20211d;color:var(--gold-bright);border-color:#55472b;box-shadow:none}
+button.secondary:hover{background:#29291f;border-color:var(--gold)}
+button.danger{background:#38211f;color:#f0b0a5;border-color:#68403a;box-shadow:none}
+input,select,textarea{
+  width:100%;background:#0c0e0d;color:var(--text);border:1px solid #39382f;
+  border-radius:9px;padding:10px 11px;outline:none;transition:border-color .16s ease,box-shadow .16s ease;
+}
+input::placeholder,textarea::placeholder{color:#777467}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(214,180,95,.10)}
+select option{background:#111312;color:var(--text)}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.side{
+  background:linear-gradient(180deg,#101210 0%,#0b0d0c 100%);
+  border-right:1px solid #3b3425;padding:22px 14px;position:sticky;top:0;height:100vh;
+  box-shadow:8px 0 28px rgba(0,0,0,.12);
+}
+.brand{font-size:19px;font-weight:950;letter-spacing:1.7px;margin:5px 10px 4px;color:#f4edda}
+.brand .gold{color:var(--gold-bright);text-shadow:0 0 16px rgba(214,180,95,.22)}
+.tag{color:var(--gold);font-size:10px;letter-spacing:1.35px;font-weight:750;margin:0 10px 27px}
+.nav{display:grid;gap:6px}
+.nav button{
+  background:transparent;color:#aaa697;text-align:left;font-weight:650;box-shadow:none;
+  border:1px solid transparent;padding:10px 12px;border-radius:10px;
+}
+.nav button.active,.nav button:hover{
+  background:linear-gradient(100deg,rgba(214,180,95,.15),rgba(214,180,95,.035));
+  color:#f5e4b0;border-color:rgba(214,180,95,.25);transform:none;
+}
+.sidefoot{position:absolute;bottom:18px;left:20px;right:20px;color:#817e71;font-size:11px;line-height:1.7}
+.main{padding:30px;max-width:1540px;width:100%;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px;padding-bottom:19px;border-bottom:1px solid rgba(214,180,95,.17)}
+.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--gold);font-weight:850;text-transform:uppercase}
+.title{font-size:29px;font-weight:850;letter-spacing:-.035em;margin:4px 0;color:#f5f1e7}
+.sub{color:var(--muted);font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{
+  position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(23,26,23,.98),rgba(15,17,16,.98));
+  border:1px solid #393326;border-radius:15px;padding:18px;margin-bottom:14px;min-width:0;
+  box-shadow:var(--shadow);
+}
+.card:before{content:"";position:absolute;left:17px;right:17px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(231,198,112,.35),transparent);pointer-events:none}
+.stat{font-size:29px;font-weight:880;letter-spacing:-.035em;margin:7px 0;color:var(--gold-bright);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.bar{height:8px;background:#2b2b23;border:1px solid #3d382a;border-radius:20px;overflow:hidden;margin-top:9px}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,#9c7b3e,#f0d98e);border-radius:20px;box-shadow:0 0 12px rgba(214,180,95,.22)}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.sectionhead h2{font-size:16px;letter-spacing:-.01em;margin:0;color:#eee7d6}
+.row{display:flex;gap:9px;align-items:center}
+.between{justify-content:space-between}
+.field{display:grid;gap:5px;min-width:0}
+.field label{font-size:12px;color:#c7bd9f;font-weight:650}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.formgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:10px;align-items:center;padding:10px 11px;background:#0d100e;border:1px solid #333329;border-radius:11px;transition:border-color .15s ease,background .15s ease}
+.item:hover{border-color:#675633;background:#11130f}
+.item main{padding:0;min-width:0;flex:1}
+.item strong{display:block;font-size:13px;color:#eee8d9}
+.item small{color:var(--muted)}
+.item input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold);flex:0 0 auto}
+.pill{font-size:10px;font-weight:750;letter-spacing:.035em;padding:4px 8px;border-radius:30px;background:#29271f;color:#e8d29a;border:1px solid #4d422a;white-space:nowrap}
+.pill.good{background:#22291f;color:#c9d7ad;border-color:#46513a}
+.pill.warn{background:#30291b;color:#efd38e;border-color:#65512e}
+.pill.bad{background:#38211f;color:#f0b0a5;border-color:#68403a}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}
+.tabs button{background:#171a17;color:#aaa697;padding:8px 11px;border:1px solid #38372e;box-shadow:none}
+.tabs button.active{background:linear-gradient(135deg,#f0d98e,#c5a14c);color:#17140c;border-color:#d8bb70}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #333329;white-space:nowrap}
+th{color:#c5ad72;font-weight:750;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+tbody tr:hover{background:rgba(214,180,95,.035)}
+.empty{padding:24px;text-align:center;color:#908c7e}
+.hidden{display:none!important}
+.inlineform{display:flex;gap:8px;flex-wrap:wrap}
+.inlineform>*{flex:1;min-width:130px}
+.metric{font-size:20px;font-weight:850;color:var(--gold-bright)}
+.toast{position:fixed;bottom:20px;right:20px;background:#191b17;color:#f4dfa3;border:1px solid #8a713d;padding:11px 15px;border-radius:10px;display:none;z-index:40;box-shadow:0 12px 34px #0009}
+.dangertext{color:var(--red)}
+.footerhint{font-size:11px;color:var(--muted);margin-top:12px}
+.notifybox{border:1px solid #796238;background:linear-gradient(140deg,#191a14,#111310)}
+.celebrate{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.confetti{position:absolute;top:-15px;width:8px;height:14px;border-radius:2px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(760deg);opacity:.1}}
+.achievement{
+  position:fixed;z-index:30;left:50%;top:18px;transform:translateX(-50%);
+  background:linear-gradient(120deg,#171914,#3b301b);border:1px solid #d8b96d;color:#fff2c9;
+  border-radius:15px;padding:14px 19px;box-shadow:0 14px 45px #000b;text-align:center;
+  min-width:min(340px,90vw);animation:pop .35s ease-out;
+}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-18px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.gold{color:var(--gold-bright)}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{height:auto;position:relative;padding:12px;border-right:0;border-bottom:1px solid #3b3425}
+  .brand{margin-bottom:0}.tag{margin-bottom:10px}.nav{display:flex;overflow:auto;scrollbar-width:thin}
+  .nav button{white-space:nowrap;padding:9px 11px}.sidefoot{display:none}.main{padding:18px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .main{padding:13px}.top{align-items:flex-start;flex-direction:column;padding-bottom:14px}
+  .title{font-size:24px}.grid,.grid2,.formgrid,.formgrid.two{grid-template-columns:1fr}
+  .card{padding:14px}.stat{font-size:25px}.actions{width:100%}.actions button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+</style>
+<meta name="theme-color" content="#080808">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./SEERU_GitHub_Pages_Upload/icons/icon-192.png">
+<link rel="apple-touch-icon" href="./SEERU_GitHub_Pages_Upload/icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<div class="app">
+<aside class="side">
+ <div class="brand"><span class="gold">✚</span> SEERU</div><div class="tag">MEDICAL NEET COMMAND CENTER · 5 MONTHS</div>
+ <nav class="nav" id="nav">
+  <button class="active" data-page="dashboard">◫ Dashboard</button><button data-page="syllabus">▤ Syllabus</button><button data-page="tasks">✓ Daily tasks</button><button data-page="revision">↻ Revision</button><button data-page="tests">▥ Test analyser</button><button data-page="mistakes">✎ Mistake notebook</button><button data-page="habits">◷ Habits</button><button data-page="roadmap">⌁ Roadmap</button><button data-page="analytics">▥ Analytics & backup</button>
+ </nav>
+ <div class="sidefoot">Saved automatically on this device.<br>Export a backup regularly.</div>
+</aside>
+<main class="main">
+<header class="top"><div><div class="eyebrow" id="eyebrow">SEERU · NEET PREPARATION</div><div class="title" id="pageTitle">Dashboard</div><div class="sub" id="pageSub">Focus on today's work. Progress follows.</div></div><div class="actions"><button class="secondary" id="quickTask">＋ Quick task</button><button id="backupTop">↓ Backup</button></div></header>
+<section id="content"></section>
+</main>
+</div><div class="toast" id="toast"></div>
+<script>
+const KEY='neet-command-center-v1';
+const seed={
+ chapters:[
+ ['Physics','Physics and Measurement'],['Physics','Kinematics'],['Physics','Laws of Motion'],['Physics','Work, Energy and Power'],['Physics','Rotational Motion'],['Physics','Gravitation'],['Physics','Properties of Solids and Liquids'],['Physics','Thermodynamics'],['Physics','Kinetic Theory of Gases'],['Physics','Oscillations and Waves'],['Physics','Electrostatics'],['Physics','Current Electricity'],['Physics','Magnetic Effects of Current and Magnetism'],['Physics','Electromagnetic Induction and AC'],['Physics','Electromagnetic Waves'],['Physics','Optics'],['Physics','Dual Nature of Matter and Radiation'],['Physics','Atoms and Nuclei'],['Physics','Electronic Devices'],
+ ['Chemistry','Some Basic Concepts in Chemistry'],['Chemistry','Atomic Structure'],['Chemistry','Chemical Bonding and Molecular Structure'],['Chemistry','Chemical Thermodynamics'],['Chemistry','Solutions'],['Chemistry','Equilibrium'],['Chemistry','Redox Reactions and Electrochemistry'],['Chemistry','Chemical Kinetics'],['Chemistry','Classification of Elements and Periodicity'],['Chemistry','p-Block Elements'],['Chemistry','d- and f-Block Elements'],['Chemistry','Coordination Compounds'],['Chemistry','Purification and Characterisation of Organic Compounds'],['Chemistry','Some Basic Principles of Organic Chemistry'],['Chemistry','Hydrocarbons'],['Chemistry','Organic Compounds Containing Halogens'],['Chemistry','Organic Compounds Containing Oxygen'],['Chemistry','Organic Compounds Containing Nitrogen'],['Chemistry','Biomolecules'],['Chemistry','Principles Related to Practical Chemistry'],
+ ['Biology','The Living World'],['Biology','Biological Classification'],['Biology','Plant Kingdom'],['Biology','Animal Kingdom'],['Biology','Morphology of Flowering Plants'],['Biology','Anatomy of Flowering Plants'],['Biology','Structural Organisation in Animals'],['Biology','Cell: The Unit of Life'],['Biology','Biomolecules'],['Biology','Cell Cycle and Cell Division'],['Biology','Photosynthesis in Higher Plants'],['Biology','Respiration in Plants'],['Biology','Plant Growth and Development'],['Biology','Breathing and Exchange of Gases'],['Biology','Body Fluids and Circulation'],['Biology','Excretory Products and their Elimination'],['Biology','Locomotion and Movement'],['Biology','Neural Control and Coordination'],['Biology','Chemical Coordination and Integration'],['Biology','Sexual Reproduction in Flowering Plants'],['Biology','Human Reproduction'],['Biology','Reproductive Health'],['Biology','Principles of Inheritance and Variation'],['Biology','Molecular Basis of Inheritance'],['Biology','Evolution'],['Biology','Human Health and Disease'],['Biology','Microbes in Human Welfare'],['Biology','Biotechnology: Principles and Processes'],['Biology','Biotechnology and its Applications'],['Biology','Organisms and Populations'],['Biology','Ecosystem'],['Biology','Biodiversity and Conservation']
+ ].map((x,i)=>({id:i+1,subject:x[0],name:x[1],status:'Not started',strength:'Weak',tasks:[]})),
+ tasks:[],revisions:[],tests:[],mistakes:[],habits:[{id:1,name:'Focused study session'},{id:2,name:'NCERT reading'},{id:3,name:'Question practice'},{id:4,name:'Revision'}],habitLogs:{},settings:{reminderTime:'06:30'},roadmap:[{name:'Month 1',goal:'Complete pending syllabus and identify weak chapters'},{name:'Month 2',goal:'Finish first full syllabus pass'},{name:'Month 3',goal:'Revision cycle 1 + chapter tests'},{name:'Month 4',goal:'Full syllabus tests + targeted repair'},{name:'Month 5',goal:'Final revision, mocks and error reduction'}]
+};
+let data;try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch(e){data=structuredClone(seed)}
+data.settings=data.settings||{reminderTime:'06:30'};
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+function pct(a,b){return b?Math.round(a/b*100):0}
+function progress(a,b){return `<div class="bar"><span style="width:${pct(a,b)}%"></span></div>`}
+function today(){return new Date().toISOString().slice(0,10)}
+function subjectStats(s){let a=data.chapters.filter(c=>c.subject===s),n=a.filter(c=>c.status==='Completed').length;return {n,total:a.length,p:pct(n,a.length)}}
+function go(page){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));render(page)}
+document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)go(b.dataset.page)});
+document.getElementById('quickTask').onclick=()=>{go('tasks');setTimeout(()=>document.getElementById('taskName')?.focus(),30)};
+document.getElementById('backupTop').onclick=exportBackup;
+
+function celebrate(message){
+ const old=document.querySelector('.achievement');if(old)old.remove();
+ const banner=document.createElement('div');banner.className='achievement';banner.innerHTML='✦ <b>'+esc(message)+'</b> ✦<div class="small" style="margin-top:3px;color:#e9d9b5">Every small win moves you forward.</div>';document.body.appendChild(banner);
+ const layer=document.createElement('div');layer.className='celebrate';document.body.appendChild(layer);
+ const colors=['#d6b45f','#f0d98e','#fff2c9','#94763a'];
+ for(let i=0;i<65;i++){let bit=document.createElement('i');bit.className='confetti';bit.style.left=Math.random()*100+'%';bit.style.background=colors[i%colors.length];bit.style.animationDelay=Math.random()*.45+'s';bit.style.transform='rotate('+Math.random()*180+'deg)';layer.appendChild(bit)}
+ setTimeout(()=>{banner.remove();layer.remove()},2300);
+}
+function askNotificationPermission(){
+ if(!('Notification' in window)){toast('This browser does not support notifications');return}
+ Notification.requestPermission().then(p=>{let s=document.getElementById('notifyStatus');if(s)s.textContent=p==='granted'?'Permission granted':p==='denied'?'Blocked in browser settings':'Not enabled';if(p==='granted'){toast('Notifications enabled');scheduleMorningReminder()}});
+}
+let reminderTimer=null;
+function scheduleMorningReminder(){
+ if(reminderTimer)clearTimeout(reminderTimer);
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ let time=data.settings?.reminderTime||'06:30',parts=time.split(':').map(Number),now=new Date(),next=new Date();
+ next.setHours(parts[0]||6,parts[1]||30,0,0);if(next<=now)next.setDate(next.getDate()+1);
+ reminderTimer=setTimeout(()=>{
+   const pending=data.tasks.filter(t=>t.date===today()&&!t.done);
+   const body=pending.length?`You have ${pending.length} tasks today. Start with: ${pending[0].name}`:'Open your study plan and set your top priorities for today.';
+   new Notification('☀ Seeru — Your morning mission',{body,tag:'seeru-morning'});
+   scheduleMorningReminder();
+ },next-now);
+}
+function render(page='dashboard'){
+ const titles={dashboard:['Dashboard','Focus on today’s work. Progress follows.'],syllabus:['Syllabus tracker','Manage chapters, tasks and preparation strength.'],tasks:['Daily task manager','Turn your plan into focused study sessions.'],revision:['Revision manager','Schedule and track spaced revision.'],tests:['Test analyser','Understand scores, accuracy and weak subjects.'],mistakes:['Mistake notebook','Capture errors and make sure they do not repeat.'],habits:['Habit tracker','Build consistency one day at a time.'],roadmap:['Five-month roadmap','A flexible direction, not a rigid timetable.'],analytics:['Analytics & backup','See your trends and protect your data.']};
+ document.getElementById('pageTitle').textContent=titles[page][0];document.getElementById('pageSub').textContent=titles[page][1];document.getElementById('eyebrow').textContent='SEERU MEDICAL COMMAND · NEET PREPARATION · '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}); 
+ let el=document.getElementById('content');el.innerHTML=pages[page]();wire(page);
+}
+const pages={
+ dashboard(){let total=data.chapters.length,done=data.chapters.filter(c=>c.status==='Completed').length,todayTasks=data.tasks.filter(t=>t.date===today()),tdone=todayTasks.filter(t=>t.done).length,last=data.tests.at(-1);
+ return `<div class="grid">
+ <div class="card"><div class="muted small">SYLLABUS COMPLETED</div><div class="stat">${pct(done,total)}%</div><div class="muted small">${done} / ${total} chapters</div>${progress(done,total)}</div>
+ <div class="card"><div class="muted small">TODAY'S TASKS</div><div class="stat">${tdone}/${todayTasks.length}</div><div class="muted small">Tasks completed</div>${progress(tdone,todayTasks.length)}</div>
+ <div class="card"><div class="muted small">TESTS LOGGED</div><div class="stat">${data.tests.length}</div><div class="muted small">Practice and mock tests</div></div>
+ <div class="card"><div class="muted small">MISTAKES CAPTURED</div><div class="stat">${data.mistakes.length}</div><div class="muted small">Errors to learn from</div></div></div>
+ <div class="grid2"><div class="card"><div class="sectionhead"><h2>Subject progress</h2><span class="pill">Live</span></div>${['Physics','Chemistry','Biology'].map(s=>{let x=subjectStats(s);return `<div style="margin:14px 0"><div class="row between"><b>${s}</b><span class="muted small">${x.n}/${x.total} · ${x.p}%</span></div>${progress(x.n,x.total)}</div>`}).join('')}</div>
+ <div class="card"><div class="sectionhead"><h2>Today's focus</h2><button class="secondary" data-go="tasks">Open tasks</button></div>${todayTasks.length?todayTasks.map(t=>`<div class="item"><input type="checkbox" data-taskcheck="${t.id}" ${t.done?'checked':''}><main><strong>${esc(t.name)}</strong><small>${esc(t.subject)} · ${esc(t.priority)}</small></main></div>`).join(''):'<div class="empty">No tasks added for today yet.</div>'}
+ <div class="sectionhead" style="margin-top:18px"><h2>Latest test</h2><button class="secondary" data-go="tests">View tests</button></div>${last?`<div class="metric">${last.score} marks <span class="muted small">· ${esc(last.name)}</span></div><div class="muted small">${last.date} · Accuracy ${last.accuracy}%</div>`:'<div class="muted small">Log your first test to see your trend.</div>'}</div></div>
+ <div class="card"><div class="sectionhead"><h2>Quick actions</h2></div><div class="actions"><button data-go="syllabus">Update syllabus</button><button data-go="revision">Schedule revision</button><button data-go="tests">Add test result</button><button data-go="mistakes">Record a mistake</button></div></div>
+ <div class="card notifybox"><div class="sectionhead"><h2>☀ Morning mission reminder</h2><span class="pill">Daily</span></div><p class="muted small">Choose a time for your morning notification. The browser must be allowed to send notifications, and this app needs to be open for its local reminder to run.</p><div class="formgrid two"><div class="field"><label>Reminder time</label><input id="reminderTime" type="time" value="${esc(data.settings?.reminderTime||'06:30')}"></div><div class="field"><label>Reminder status</label><div class="row"><button id="enableNotifications">Enable notifications</button><span class="muted small" id="notifyStatus">Not enabled</span></div></div></div><button class="secondary" id="saveReminder" style="margin-top:10px">Save morning reminder</button></div>`},
+ syllabus(){return `<div class="card"><div class="sectionhead"><h2>Overall syllabus</h2><span class="pill">${data.chapters.filter(c=>c.status==='Completed').length}/${data.chapters.length} completed</span></div>${progress(data.chapters.filter(c=>c.status==='Completed').length,data.chapters.length)}<p class="muted small">Preparation strength is your self-rating; it is separate from completion.</p><div class="inlineform"><input id="chapterName" placeholder="Add chapter name"><select id="chapterSubject"><option>Physics</option><option>Chemistry</option><option>Biology</option></select><button id="addChapter">Add chapter</button></div></div>
+ <div class="tabs" id="syllabusTabs"><button class="active" data-filter="All">All</button>${['Physics','Chemistry','Biology'].map(s=>`<button data-filter="${s}">${s}</button>`).join('')}</div><div id="chapterList">${chapterList('All')}</div>`},
+ tasks(){return `<div class="card"><div class="sectionhead"><h2>Add a task</h2><span class="pill">Daily plan</span></div><div class="formgrid"><div class="field"><label>Task</label><input id="taskName" placeholder="e.g. Revise electrostatics"></div><div class="field"><label>Subject</label><select id="taskSubject"><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Other</option></select></div><div class="field"><label>Date</label><input id="taskDate" type="date" value="${today()}"></div></div><div class="formgrid two" style="margin-top:9px"><div class="field"><label>Priority</label><select id="taskPriority"><option>High</option><option selected>Medium</option><option>Low</option></select></div><div class="field"><label>Estimated minutes</label><input id="taskMinutes" type="number" min="1" placeholder="60"></div></div><button id="addTask" style="margin-top:10px">＋ Add task</button></div><div class="card"><div class="sectionhead"><h2>Task list</h2><input id="taskFilterDate" type="date" value="${today()}" style="max-width:160px"></div><div id="taskList">${taskList(today())}</div></div>`},
+ revision(){return `<div class="card"><div class="sectionhead"><h2>Schedule revision</h2></div><div class="formgrid"><div class="field"><label>Chapter / topic</label><input id="revTopic" placeholder="Topic to revise"></div><div class="field"><label>Subject</label><select id="revSubject"><option>Physics</option><option>Chemistry</option><option>Biology</option></select></div><div class="field"><label>Revision date</label><input id="revDate" type="date" value="${today()}"></div></div><button id="addRevision" style="margin-top:10px">＋ Schedule revision</button></div><div class="card"><div class="sectionhead"><h2>Revision queue</h2><span class="pill">${data.revisions.filter(r=>!r.done).length} pending</span></div>${data.revisions.length?`<div class="list">${data.revisions.sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`<div class="item"><input type="checkbox" data-rev="${r.id}" ${r.done?'checked':''}><main><strong>${esc(r.topic)}</strong><small>${esc(r.subject)} · ${r.date}</small></main><button class="danger" data-delrev="${r.id}">×</button></div>`).join('')}</div>`:'<div class="empty">No revisions scheduled yet.</div>'}</div>`},
+ tests(){let avg=data.tests.length?Math.round(data.tests.reduce((a,t)=>a+Number(t.score),0)/data.tests.length):0;return `<div class="grid"><div class="card"><div class="muted small">TESTS TAKEN</div><div class="stat">${data.tests.length}</div></div><div class="card"><div class="muted small">AVERAGE SCORE</div><div class="stat">${avg}</div></div><div class="card"><div class="muted small">LATEST ACCURACY</div><div class="stat">${data.tests.length?data.tests.at(-1).accuracy+'%':'—'}</div></div><div class="card"><div class="muted small">TOTAL QUESTIONS</div><div class="stat">${data.tests.reduce((a,t)=>a+Number(t.correct)+Number(t.wrong)+Number(t.unattempted),0)}</div></div></div>
+ <div class="card"><div class="sectionhead"><h2>Log a test</h2></div><div class="formgrid"><div class="field"><label>Test name</label><input id="testName" placeholder="Allen test / Mock 1"></div><div class="field"><label>Date</label><input id="testDate" type="date" value="${today()}"></div><div class="field"><label>Maximum marks</label><input id="testMax" type="number" value="720"></div></div><div class="formgrid" style="margin-top:9px">${['correct','wrong','unattempted'].map(k=>`<div class="field"><label>${k[0].toUpperCase()+k.slice(1)}</label><input id="test_${k}" type="number" min="0" value="0"></div>`).join('')}</div><div class="formgrid two" style="margin-top:9px"><div class="field"><label>Marks per correct</label><input id="testPlus" type="number" value="4"></div><div class="field"><label>Negative marks per wrong</label><input id="testMinus" type="number" value="1"></div></div><button id="addTest" style="margin-top:10px">Calculate & save test</button><p class="footerhint">Score = correct × positive marks − wrong × negative marks. Accuracy = correct ÷ attempted.</p></div>
+ <div class="card"><div class="sectionhead"><h2>Test history</h2></div>${data.tests.length?`<div class="tablewrap"><table><thead><tr><th>Test</th><th>Date</th><th>Score</th><th>Correct</th><th>Wrong</th><th>Accuracy</th><th></th></tr></thead><tbody>${[...data.tests].reverse().map(t=>`<tr><td>${esc(t.name)}</td><td>${t.date}</td><td><b>${t.score}/${t.max}</b></td><td>${t.correct}</td><td>${t.wrong}</td><td>${t.accuracy}%</td><td><button class="danger" data-deltest="${t.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Your test history will appear here.</div>'}</div>`},
+ mistakes(){return `<div class="card"><div class="sectionhead"><h2>Capture a mistake</h2></div><div class="formgrid"><div class="field"><label>Question / topic</label><input id="mistakeTopic" placeholder="What did you get wrong?"></div><div class="field"><label>Subject</label><select id="mistakeSubject"><option>Physics</option><option>Chemistry</option><option>Biology</option></select></div><div class="field"><label>Mistake type</label><select id="mistakeType"><option>Concept gap</option><option>Calculation</option><option>Misread question</option><option>Memory / fact</option><option>Guessing</option><option>Time management</option><option>Silly mistake</option></select></div></div><div class="field" style="margin-top:9px"><label>Correct idea / lesson learned</label><textarea id="mistakeLesson" rows="3" placeholder="Write the correct concept and what you will do next time"></textarea></div><button id="addMistake" style="margin-top:10px">Save mistake</button></div><div class="card"><div class="sectionhead"><h2>Mistake notebook</h2><span class="pill">${data.mistakes.length} entries</span></div>${data.mistakes.length?`<div class="list">${[...data.mistakes].reverse().map(m=>`<div class="item"><main><strong>${esc(m.topic)} <span class="pill warn">${esc(m.type)}</span></strong><small>${esc(m.subject)} · ${m.date}</small><div style="margin-top:6px;font-size:13px">${esc(m.lesson||'No lesson added yet.')}</div></main><button class="danger" data-delm="${m.id}">×</button></div>`).join('')}</div>`:'<div class="empty">No mistakes logged. Add one after each test or practice session.</div>'}</div>`},
+ habits(){let d=today(),logs=data.habitLogs[d]||{};return `<div class="card"><div class="sectionhead"><h2>Today's habits</h2><span class="pill">${Object.values(logs).filter(Boolean).length}/${data.habits.length} done</span></div>${data.habits.map(h=>`<div class="item"><input type="checkbox" data-habit="${h.id}" ${logs[h.id]?'checked':''}><main><strong>${esc(h.name)}</strong><small>Daily consistency</small></main></div>`).join('')}<div class="bar"><span style="width:${pct(Object.values(logs).filter(Boolean).length,data.habits.length)}%"></span></div></div><div class="card"><div class="sectionhead"><h2>Manage habits</h2></div><div class="inlineform"><input id="habitName" placeholder="Add a habit"><button id="addHabit">Add habit</button></div><div class="list" style="margin-top:12px">${data.habits.map(h=>`<div class="item"><main><strong>${esc(h.name)}</strong></main><button class="danger" data-delhabit="${h.id}">Remove</button></div>`).join('')}</div></div>`},
+ roadmap(){return `<div class="card"><div class="sectionhead"><h2>Your five-month roadmap</h2><span class="pill">Editable</span></div><p class="muted small">Use this as a direction. Adjust goals to your coaching schedule, test results and remaining syllabus.</p>${data.roadmap.map((m,i)=>`<div class="card" style="background:#100d1b;margin:10px 0"><div class="row between"><b>${esc(m.name)}</b><span class="pill">Phase ${i+1}</span></div><textarea rows="2" data-roadmap="${i}" style="margin-top:8px">${esc(m.goal)}</textarea></div>`).join('')}<button id="saveRoadmap">Save roadmap</button></div>`},
+ analytics(){let bySubject=['Physics','Chemistry','Biology'].map(s=>{let x=subjectStats(s);return `<div style="margin:12px 0"><div class="row between"><b>${s}</b><span class="muted small">${x.p}% · ${x.n}/${x.total}</span></div>${progress(x.n,x.total)}</div>`}).join('');let avg=data.tests.length?Math.round(data.tests.reduce((a,t)=>a+t.score,0)/data.tests.length):0;return `<div class="grid"><div class="card"><div class="muted small">CHAPTER COMPLETION</div><div class="stat">${pct(data.chapters.filter(c=>c.status==='Completed').length,data.chapters.length)}%</div></div><div class="card"><div class="muted small">TEST AVERAGE</div><div class="stat">${avg}</div></div><div class="card"><div class="muted small">REVISION COMPLETED</div><div class="stat">${data.revisions.filter(r=>r.done).length}/${data.revisions.length}</div></div><div class="card"><div class="muted small">MISTAKE LOG</div><div class="stat">${data.mistakes.length}</div></div></div><div class="grid2"><div class="card"><h2 style="font-size:17px">Subject progress</h2>${bySubject}</div><div class="card"><h2 style="font-size:17px">Test score trend</h2>${data.tests.length?data.tests.map(t=>`<div style="margin:10px 0"><div class="row between"><span class="small">${esc(t.name)}</span><b>${t.score}</b></div>${progress(Math.max(0,t.score),t.max)}</div>`).join(''):'<div class="empty">Add test results to see your trend.</div>'}</div></div><div class="card"><div class="sectionhead"><h2>Backup & restore</h2><span class="pill good">Local-first</span></div><p class="muted small">Your data is saved in this browser on this device. Export a JSON backup to keep a copy or move it to another device.</p><div class="actions"><button id="exportBtn">↓ Export backup</button><label class="secondary" style="padding:10px 13px;border-radius:10px;cursor:pointer;font-weight:700">↑ Import backup<input id="importFile" type="file" accept=".json,application/json" style="display:none"></label><button class="danger" id="resetData">Reset all data</button></div><p class="footerhint">Tip: export after major updates. Clearing browser data may remove this device's saved copy.</p></div>`}
+};
+function chapterList(filter){let arr=data.chapters.filter(c=>filter==='All'||c.subject===filter);return `<div class="card"><div class="list">${arr.map(c=>`<div class="item"><main><strong>${esc(c.name)}</strong><small>${c.subject} · ${c.tasks.length} tasks</small></main><select data-status="${c.id}" style="max-width:135px"><option ${c.status==='Not started'?'selected':''}>Not started</option><option ${c.status==='In progress'?'selected':''}>In progress</option><option ${c.status==='Completed'?'selected':''}>Completed</option></select><select data-strength="${c.id}" style="max-width:115px"><option ${c.strength==='Weak'?'selected':''}>Weak</option><option ${c.strength==='Average'?'selected':''}>Average</option><option ${c.strength==='Strong'?'selected':''}>Strong</option></select><button class="secondary" data-chaptertask="${c.id}">Tasks</button><button class="danger" data-delchapter="${c.id}">×</button></div>${c.tasks.length?`<div class="muted small" style="padding:0 12px 7px">${c.tasks.map(t=>`${t.done?'✓':'○'} ${esc(t.name)}`).join(' · ')}</div>`:''}`).join('')}</div></div>`}
+function taskList(date){let a=data.tasks.filter(t=>t.date===date);return a.length?`<div class="list">${a.map(t=>`<div class="item"><input type="checkbox" data-taskcheck="${t.id}" ${t.done?'checked':''}><main><strong>${esc(t.name)}</strong><small>${esc(t.subject)} · ${esc(t.priority)} · ${t.minutes||'—'} min</small></main><button class="danger" data-deltask="${t.id}">×</button></div>`).join('')}</div>`:'<div class="empty">No tasks for this date.</div>'}
+function wire(page){
+ const $=id=>document.getElementById(id);
+ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+ document.querySelectorAll('[data-taskcheck]').forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.taskcheck);if(t)t.done=x.checked;save();if(x.checked)celebrate('Task completed!');render(page)});
+ if(page==='dashboard'){
+  $('enableNotifications').onclick=askNotificationPermission;
+  $('saveReminder').onclick=()=>{data.settings.reminderTime=$('reminderTime').value||'06:30';save();scheduleMorningReminder();toast('Morning reminder saved')};
+  if('Notification' in window && $('notifyStatus'))$('notifyStatus').textContent=Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Blocked in browser settings':'Not enabled';
+ }
+ if(page==='syllabus'){
+  $('addChapter').onclick=()=>{let n=$('chapterName').value.trim();if(!n)return toast('Enter a chapter name');data.chapters.push({id:Date.now(),subject:$('chapterSubject').value,name:n,status:'Not started',strength:'Weak',tasks:[]});save();render(page)};
+  $('syllabusTabs').onclick=e=>{let b=e.target.closest('[data-filter]');if(!b)return;document.querySelectorAll('#syllabusTabs button').forEach(x=>x.classList.toggle('active',x===b));$('chapterList').innerHTML=chapterList(b.dataset.filter);wireChapterControls()};
+  wireChapterControls();
+ }
+ function wireChapterControls(){document.querySelectorAll('[data-status]').forEach(x=>x.onchange=()=>{data.chapters.find(c=>c.id==x.dataset.status).status=x.value;save();if(x.value==='Completed')celebrate('Chapter completed!');render('syllabus')});document.querySelectorAll('[data-strength]').forEach(x=>x.onchange=()=>{data.chapters.find(c=>c.id==x.dataset.strength).strength=x.value;save()});document.querySelectorAll('[data-delchapter]').forEach(x=>x.onclick=()=>{if(confirm('Delete this chapter?')){data.chapters=data.chapters.filter(c=>c.id!=x.dataset.delchapter);save();render('syllabus')}});document.querySelectorAll('[data-chaptertask]').forEach(x=>x.onclick=()=>{let c=data.chapters.find(c=>c.id==x.dataset.chaptertask),n=prompt('Add a task for '+c.name);if(n?.trim()){c.tasks.push({name:n.trim(),done:false});save();render('syllabus')}})}
+ if(page==='tasks'){$('addTask').onclick=()=>{let n=$('taskName').value.trim();if(!n)return toast('Enter a task');data.tasks.push({id:Date.now(),name:n,subject:$('taskSubject').value,date:$('taskDate').value||today(),priority:$('taskPriority').value,minutes:$('taskMinutes').value,done:false});save();render('tasks')};$('taskFilterDate').onchange=()=>{$('taskList').innerHTML=taskList($('taskFilterDate').value);wireTaskControls()};wireTaskControls()}
+ function wireTaskControls(){document.querySelectorAll('[data-taskcheck]').forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.taskcheck);if(t)t.done=x.checked;save();render('tasks')});document.querySelectorAll('[data-deltask]').forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.deltask);save();render('tasks')})}
+ if(page==='revision'){$('addRevision').onclick=()=>{let n=$('revTopic').value.trim();if(!n)return toast('Enter a topic');data.revisions.push({id:Date.now(),topic:n,subject:$('revSubject').value,date:$('revDate').value||today(),done:false});save();render(page)};document.querySelectorAll('[data-rev]').forEach(x=>x.onchange=()=>{data.revisions.find(r=>r.id==x.dataset.rev).done=x.checked;save();render(page)});document.querySelectorAll('[data-delrev]').forEach(x=>x.onclick=()=>{data.revisions=data.revisions.filter(r=>r.id!=x.dataset.delrev);save();render(page)})}
+ if(page==='tests'){$('addTest').onclick=()=>{let c=+$('test_correct').value,w=+$('test_wrong').value,u=+$('test_unattempted').value,max=+$('testMax').value,plus=+$('testPlus').value,minus=+$('testMinus').value;if(c+w+u===0)return toast('Enter question counts');let score=c*plus-w*minus;data.tests.push({id:Date.now(),name:$('testName').value.trim()||'Untitled test',date:$('testDate').value||today(),max,correct:c,wrong:w,unattempted:u,score,accuracy:pct(c,c+w)});save();render(page);celebrate('Test logged — progress unlocked!')};document.querySelectorAll('[data-deltest]').forEach(x=>x.onclick=()=>{data.tests=data.tests.filter(t=>t.id!=x.dataset.deltest);save();render(page)})}
+ if(page==='mistakes'){$('addMistake').onclick=()=>{let topic=$('mistakeTopic').value.trim();if(!topic)return toast('Enter the question or topic');data.mistakes.push({id:Date.now(),topic,subject:$('mistakeSubject').value,type:$('mistakeType').value,lesson:$('mistakeLesson').value.trim(),date:today()});save();render(page)};document.querySelectorAll('[data-delm]').forEach(x=>x.onclick=()=>{data.mistakes=data.mistakes.filter(m=>m.id!=x.dataset.delm);save();render(page)})}
+ if(page==='habits'){$('addHabit').onclick=()=>{let n=$('habitName').value.trim();if(!n)return;data.habits.push({id:Date.now(),name:n});save();render(page)};document.querySelectorAll('[data-habit]').forEach(x=>x.onchange=()=>{data.habitLogs[today()]??={};data.habitLogs[today()][x.dataset.habit]=x.checked;save();if(x.checked)celebrate('Habit completed!');render(page)});document.querySelectorAll('[data-delhabit]').forEach(x=>x.onclick=()=>{data.habits=data.habits.filter(h=>h.id!=x.dataset.delhabit);save();render(page)})}
+ if(page==='roadmap'){$('saveRoadmap').onclick=()=>{document.querySelectorAll('[data-roadmap]').forEach(x=>data.roadmap[+x.dataset.roadmap].goal=x.value);save();toast('Roadmap saved')}}
+ if(page==='analytics'){$('exportBtn').onclick=exportBackup;$('importFile').onchange=importBackup;$('resetData').onclick=()=>{if(confirm('This will erase all app data in this browser. Export a backup first. Continue?')){data=structuredClone(seed);save();render('dashboard');scheduleMorningReminder();toast('Data reset')}}}
+}
+function exportBackup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='neet-command-center-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup exported')}
+function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.chapters||!d.tasks||!d.tests)throw Error();data=d;save();render('analytics');toast('Backup restored')}catch(err){toast('Invalid backup file')}};r.readAsText(f)}
+render('dashboard');scheduleMorningReminder();
+</script>
+
+<script>
+// SEERU PWA: offline shell + install support on HTTPS hosting.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SEERU offline setup:', err));
+  });
+}
+</script>
+</body></html>
