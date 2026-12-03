@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seeru-study-partner-v7';
+const CACHE_NAME = 'seeru-study-partner-v8';
 const APP_FILES = [
   './',
   './index.html',
