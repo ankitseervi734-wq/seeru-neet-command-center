@@ -1,8 +1,9 @@
-const CACHE_NAME = 'seeru-medical-shell-v1';
+const CACHE_NAME = 'seeru-icon-shell-v2';
 const APP_FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './seeru-icon.svg',
   './SEERU_GitHub_Pages_Upload/icons/icon-192.png',
   './SEERU_GitHub_Pages_Upload/icons/icon-512.png'
 ];
