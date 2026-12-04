@@ -1,4 +1,26 @@
-const CACHE_NAME = 'seeru-study-partner-v22';
+importScripts('https://www.gstatic.com/firebasejs/13.0.0/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging-compat.js');
+firebase.initializeApp({
+  apiKey: "AIzaSyAo1prO0GmjW8BLovnCUbnWIQ6908ysCKE",
+  authDomain: "seeru-2e819.firebaseapp.com",
+  projectId: "seeru-2e819",
+  storageBucket: "seeru-2e819.firebasestorage.app",
+  messagingSenderId: "590810576941",
+  appId: "1:590810576941:web:fe877386c5a12d352de0a4",
+  measurementId: "G-2F0R5FFRVD"
+});
+const seeruMessaging=firebase.messaging();
+seeruMessaging.onBackgroundMessage(payload=>{
+  const title=payload.notification?.title||'SEERU';
+  const options={
+    body:payload.notification?.body||'You have a new study update.',
+    icon:'./SEERU_GitHub_Pages_Upload/icons/icon-192.png',
+    badge:'./SEERU_GitHub_Pages_Upload/icons/icon-192.png',
+    data:payload.data||{}
+  };
+  return self.registration.showNotification(title,options);
+});
+const CACHE_NAME = 'seeru-study-partner-v23';
 const APP_FILES = [
   './',
   './index.html',
