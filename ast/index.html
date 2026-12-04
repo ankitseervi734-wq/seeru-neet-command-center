@@ -65,8 +65,12 @@ async function lookup(){
    const known=romanHindi&&["aashcharya","aashchary","ascharya","ashcharya"].includes(q.toLowerCase())?"surprise; wonder; amazement":(english||"");
    $("meaningEnglish").textContent=known||"English meaning could not be found. Try another spelling.";
  }else{
-   $("meaningRoman").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"Simple words mein: jab aas-paas roshni na ho, usse darkness kehte hain.":"Simple words mein, iska matlab hai: "+romanizeHindi(safeHindi)+".";
-   $("meaningHindi").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"अंधेरा, रोशनी की कमी — जब आस-पास उजाला न हो।":safeHindi;
+   const simpleBase=base.replace(/^to\\s+/i,"").replace(/\\s+/g," ").trim();
+   const conversational=romanHindi&&q.toLowerCase().startsWith("andh")
+     ?"Basically, andhera yaani jab light/roshni na ho. Jaise raat mein lights band hon toh darkness hoti hai."
+     :"Basically, "+q+" ka matlab hai "+safeHindi+". Simple words mein: "+simpleBase.charAt(0).toLowerCase()+simpleBase.slice(1);
+   $("meaningRoman").textContent=conversational;
+   $("meaningHindi").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"अंधेरा यानी जब रोशनी न हो।":safeHindi;
  }
  setStatus("Ho gaya! Word ka simple matlab ready hai.");save(q);
 }
