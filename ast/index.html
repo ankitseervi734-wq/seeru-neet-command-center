@@ -2,32 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10091f"><title>AST — Ankit Seervi's Translator</title>
+<meta name="theme-color" content="#000000"><title>AST — Ankit Seervi's Translator</title>
 <style>
-:root{color-scheme:dark;--bg:#090713;--panel:#171026;--line:#493365;--purple:#c8a4ff;--muted:#b3a7c9;--text:#f8f4ff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#59218a77,transparent 42%),radial-gradient(ellipse at 90% 25%,#32105c66,transparent 38%),var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}
-header{max-width:850px;margin:auto;padding:24px;display:flex;align-items:center;gap:12px}.logo{width:45px;height:45px;border:1px solid #9b6ad1;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#512477,#171026);color:#f1ddff;font-weight:900;font-size:21px;box-shadow:0 0 28px #a855f755}.brand b{letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:3px}
+:root{color-scheme:dark;--bg:#000;--panel:#090909;--line:#292929;--purple:#f2f2f2;--muted:#a5a5a5;--text:#fff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#000;color:var(--text);font:16px Inter,system-ui,sans-serif}
+header{max-width:850px;margin:auto;padding:24px;display:flex;align-items:center;gap:12px}.logo{width:45px;height:45px;border:1px solid #555;border-radius:14px;display:grid;place-items:center;background:#111;color:#fff;font-weight:900;font-size:21px;box-shadow:0 0 22px #ffffff12}.brand b{letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:3px}
 main{max-width:760px;margin:55px auto;padding:0 18px 60px}.hero{text-align:center;margin-bottom:30px}.eyebrow{font-size:11px;letter-spacing:3px;color:var(--purple);font-weight:800}.hero h1{font-size:clamp(34px,7vw,58px);letter-spacing:-2px;margin:12px 0}.hero h1 span{color:var(--purple)}.hero p{color:var(--muted);margin:0}
-.card{background:linear-gradient(145deg,#211432f5,#100b1df5);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 22px 70px #0008,0 0 35px #9333ea18}
-label{display:block;color:var(--muted);font-size:11px;letter-spacing:1.5px;margin:0 0 9px 3px;text-transform:uppercase}textarea{width:100%;min-height:105px;resize:vertical;background:#100b1d;border:1px solid #493365;border-radius:14px;color:var(--text);padding:15px;font:18px inherit;outline:none}textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px #9333ea22}.tools{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 18px}.btn{border:1px solid var(--line);background:#28183d;color:var(--text);padding:10px 14px;border-radius:11px;cursor:pointer;font-weight:650}.btn:hover{border-color:var(--purple)}.primary{background:linear-gradient(100deg,#dfc4ff,#9333ea);color:#170b25;border:0;padding:13px 22px;box-shadow:0 8px 25px #9333ea44}.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hint,.status{font-size:12px;color:var(--muted)}.status{min-height:18px;margin-top:12px;color:#d8b4fe}
-.result{display:none;margin-top:18px}.result.show{display:block}.result h2{color:var(--purple);font-size:28px;margin:9px 0 5px;overflow-wrap:anywhere}.detected{font-size:12px;color:#d2b8ef;margin-bottom:16px}.section{border-top:1px solid #493365;padding:16px 0}.section h3{font-size:11px;letter-spacing:1.8px;color:var(--purple);margin:0 0 9px}.section p{line-height:1.7;margin:0;color:#eee7f8}.example{background:#130d22;border:1px solid #493365;border-radius:15px;padding:15px;margin-top:10px}.example strong{display:block;color:#d9baff;font-size:12px;margin-bottom:6px}.notice{font-size:11px;line-height:1.5;color:#9c91ae;margin-top:12px}.history{margin-top:22px}.history h3{font-size:11px;letter-spacing:2px;color:var(--muted)}.history button{margin:4px}.footer{text-align:center;color:#78698c;font-size:11px;margin-top:35px}
+.card{background:#090909;border:1px solid #292929;border-radius:20px;padding:22px;box-shadow:0 18px 55px #000}
+label{display:block;color:var(--muted);font-size:11px;letter-spacing:1.5px;margin:0 0 9px 3px;text-transform:uppercase}textarea{width:100%;min-height:105px;resize:vertical;background:#000;border:1px solid #333;border-radius:14px;color:var(--text);padding:15px;font:18px inherit;outline:none}textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px #9333ea22}.tools{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 18px}.btn{border:1px solid var(--line);background:#151515;color:var(--text);padding:10px 14px;border-radius:11px;cursor:pointer;font-weight:650}.btn:hover{border-color:var(--purple)}.primary{background:#fff;color:#000;border:0;padding:13px 22px;box-shadow:0 8px 25px #ffffff18}.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hint,.status{font-size:12px;color:var(--muted)}.status{min-height:18px;margin-top:12px;color:#fff}
+.result{display:none;margin-top:18px}.result.show{display:block}.result h2{color:var(--purple);font-size:28px;margin:9px 0 5px;overflow-wrap:anywhere}.detected{font-size:12px;color:#d2b8ef;margin-bottom:16px}.section{border-top:1px solid #493365;padding:16px 0}.section h3{font-size:11px;letter-spacing:1.8px;color:var(--purple);margin:0 0 9px}.section p{line-height:1.7;margin:0;color:#eee7f8}.example{background:#050505;border:1px solid #292929;border-radius:15px;padding:15px;margin-top:10px}.example strong{display:block;color:#fff;font-size:12px;margin-bottom:6px}.notice{font-size:11px;line-height:1.5;color:#9c91ae;margin-top:12px}.history{margin-top:22px}.history h3{font-size:11px;letter-spacing:2px;color:var(--muted)}.history button{margin:4px}.footer{text-align:center;color:#666;font-size:11px;margin-top:35px}
 @media(max-width:600px){main{margin:28px auto}.card{padding:15px}.hero{margin-bottom:22px}}
 </style></head>
 <body>
 <header><div class="logo">A</div><div class="brand"><b>AST</b><small>ANKIT SEERVI'S TRANSLATOR</small></div></header>
-<main><div class="hero"><div class="eyebrow">SIMPLE • SMART • AUTOMATIC</div><h1>Understand <span>Every Word.</span></h1><p>Bas word likho. AST language khud detect karega.</p></div>
-<div class="card"><label for="word">Enter any Hindi or English word</label><textarea id="word" placeholder="Example: Consistent / मेहनत / प्रकाश"></textarea>
+<main><div class="hero"><div class="eyebrow">SIMPLE • SMART • AUTOMATIC</div><h1>Understand <span>Every Word.</span></h1><p>Word daalo. Meaning aur example simple tareeke se samjho.</p></div>
+<div class="card"><label for="word">Koi bhi Hindi ya English word likho</label><textarea id="word" placeholder="Example: Consistent / मेहनत / प्रकाश"></textarea>
 <div class="tools"><button class="btn" id="mic">🎙 Voice</button><button class="btn" id="camera">📷 Scan text</button><button class="btn" id="clear">✕ Clear</button><input id="file" type="file" accept="image/*" capture="environment" hidden></div>
-<div class="actions"><span class="hint">English → Hindi • Hindi → English</span><button class="btn primary" id="search">Explain word ↗</button></div><div class="status" id="status" aria-live="polite"></div></div>
-<div class="card result" id="result"><div class="eyebrow">AST WORD EXPLAINER</div><h2 id="title"></h2><div class="detected" id="detected"></div>
-<div class="section"><h3>MEANING — HINGLISH</h3><p id="meaningRoman"></p></div>
-<div class="section"><h3>मतलब — हिंदी</h3><p id="meaningHindi"></p></div>
-<div class="section"><h3>EXAMPLE — 3 LANGUAGES</h3>
+<div class="actions"><span class="hint">Hindi ho ya English — AST khud samajh lega</span><button class="btn primary" id="search">Samjha de ↗</button></div><div class="status" id="status" aria-live="polite"></div></div>
+<div class="card result" id="result"><div class="eyebrow">WORD KA MATLAB</div><h2 id="title"></h2><div class="detected" id="detected"></div>
+<div class="section"><h3>SIMPLE MATLAB — HINGLISH</h3><p id="meaningRoman"></p></div>
+<div class="section"><h3>मतलब — आसान हिंदी</h3><p id="meaningHindi"></p></div>
+<div class="section"><h3>EXAMPLE — TEEN TARAH SE</h3>
 <div class="example"><strong>1. ENGLISH</strong><p id="exampleEnglish"></p></div>
 <div class="example"><strong>2. HINGLISH</strong><p id="exampleRoman"></p></div>
 <div class="example"><strong>3. हिंदी</strong><p id="exampleHindi"></p></div></div>
-<div class="notice">AST automatically detects Devanagari Hindi and English text. Roman Hindi (e.g. “pyaar”) can sometimes be mistaken for English. Machine translations may need checking for unusual words.</div></div>
-<div class="history"><h3>RECENT WORDS</h3><div id="saved"></div></div><div class="footer">AST • Ankit Seervi's Translator • Purple Edition</div></main>
+<div class="notice">Hindi ya English word daalo. Roman Hindi (jaise “pyaar”) kabhi galat detect ho sakta hai.</div></div>
+<div class="history"><h3>RECENT WORDS</h3><div id="saved"></div></div><div class="footer">AST • Ankit Seervi's Translator • Black Edition</div></main>
 <script>
 const $=id=>document.getElementById(id);let current="";
 const setStatus=t=>$("status").textContent=t;
@@ -51,7 +51,7 @@ async function lookup(){
  const hindi=isHindiScript(q),source=hindi?"Hindi":"English";
  $("detected").textContent="Detected language: "+source+" • Meaning: Hinglish + Hindi • Examples: English + Hinglish + Hindi";
  let english=hindi?await translate(q,"hi","en"):q;
- if(!english){$("meaningRoman").textContent="Translation service abhi available nahi hai.";setStatus("Translation unavailable.");return}
+ if(!english){$("meaningRoman").textContent="Abhi meaning nahi mil paaya. Thodi der baad try karna.";setStatus("Translation unavailable.");return}
  const entry=await dictionary(english);
  const defs=(entry?.meanings||[]).flatMap(m=>(m.definitions||[]).map(d=>d.definition)).filter(Boolean);
  const base=defs[0]||english;
@@ -66,7 +66,7 @@ async function lookup(){
  $("exampleEnglish").textContent=exEn;
  $("exampleHindi").textContent=exHi;
  $("exampleRoman").textContent=romanizeHindi(exHi);
- setStatus("Done. Meaning Hinglish aur Hindi mein; example teen languages mein ready.");save(q);
+ setStatus("Ho gaya! Ab word ka simple matlab aur example dekh lo.");save(q);
 }
 $("search").onclick=lookup;$("word").addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter")lookup()});
 $("clear").onclick=()=>{$("word").value="";$("result").classList.remove("show");setStatus("")};
