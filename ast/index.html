@@ -34,6 +34,17 @@ function romanHindiToScript(s){return romanHindiWords[s.toLowerCase().trim()]||s
 function isRomanHindi(s){return !!romanHindiWords[s.toLowerCase().trim()]}
 async function translate(text,from,to){try{const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text.slice(0,450))+"&langpair="+from+"|"+to;const res=await fetch(url);const data=await res.json();return data.responseData?.translatedText||""}catch(e){return ""}}
 async function dictionary(word){try{const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(word));if(!r.ok)return null;const d=await r.json();return d?.[0]||null}catch(e){return null}}
+async function suggestEnglishWord(q){
+ if(!/^[a-zA-Z]{4,30}$/.test(q))return "";
+ try{
+  const r=await fetch("https://api.datamuse.com/words?sp="+encodeURIComponent(q.toLowerCase())+"&max=5");
+  if(!r.ok)return "";
+  const a=await r.json();
+  const candidates=(a||[]).map(x=>x.word).filter(w=>/^[a-z]+$/i.test(w));
+  for(const w of candidates){if(await dictionary(w))return w;}
+ }catch(e){}
+ return "";
+}
 function recent(){try{return JSON.parse(localStorage.getItem("astRecent")||"[]")}catch(e){return []}}
 function save(q){let a=recent().filter(x=>x!==q);a.unshift(q);localStorage.setItem("astRecent",JSON.stringify(a.slice(0,12)));renderRecent()}
 function renderRecent(){$("saved").innerHTML="";recent().forEach(w=>{const b=document.createElement("button");b.className="btn";b.textContent=w;b.onclick=()=>{$("word").value=w;lookup()};$("saved").append(b)})}
@@ -54,17 +65,23 @@ async function lookup(){
  setStatus("Language detect ho rahi hai…");
  let romanHindi=isRomanHindi(q),hindi=isHindiScript(q)||romanHindi;
  let hindiInput=romanHindi?romanHindiToScript(q):q;
- let entry=null;
- if(!hindi && /^[a-zA-Z][a-zA-Z -]*$/.test(q)) entry=await dictionary(q);
+ let entry=null, correctedWord="";
+ if(!hindi && /^[a-zA-Z][a-zA-Z -]*$/.test(q)){
+   entry=await dictionary(q);
+   if(!entry && !q.includes(" ")){
+     correctedWord=await suggestEnglishWord(q);
+     if(correctedWord){entry=await dictionary(correctedWord);if(entry){$("title").textContent=q+" → "+correctedWord;}}
+   }
+ }
  if(!hindi && !entry){
    const converted=await googleTransliterate(q);
    if(converted && isHindiScript(converted)){hindi=true;romanHindi=true;hindiInput=converted;$("title").textContent=converted+" ("+q+")";}
  }
- const source=hindi?(isHindiScript(q)?"Hindi":"Hindi (Roman)"):"English";
+ const source=hindi?(isHindiScript(q)?"Hindi":"Hindi (Roman)"):(correctedWord?"English (likely spelling: "+correctedWord+")":"English");
  if(romanHindi && !isHindiScript(q) && $("title").textContent===q) $("title").textContent=hindiInput+" ("+q+")";
  $("detected").textContent="Detected language: "+source+" • Meaning: "+(hindi?"English":"Hinglish + Hindi");
  $("meaningEnglishSection").hidden=!hindi;$("meaningHinglishSection").hidden=hindi;$("meaningHindiSection").hidden=hindi;
- let english=hindi?await translate(hindiInput,"hi","en"):q;
+ let english=hindi?await translate(hindiInput,"hi","en"):(correctedWord||q);
  if(romanHindi&&q.toLowerCase().startsWith("andh"))english="darkness";
  if(romanHindi&&["asmanjash","asamanjas","asmanjas","asmanjhas"].includes(q.toLowerCase()))english="confusion; dilemma; uncertainty";
  if(!english){$("meaningRoman").textContent="Abhi meaning nahi mil paaya. Thodi der baad try karna.";setStatus("Translation unavailable.");return}
