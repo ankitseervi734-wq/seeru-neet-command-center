@@ -395,7 +395,7 @@ function wire(page){
   document.querySelectorAll('[data-partner-task]').forEach(x=>x.onchange=()=>{const t=data.tasks.find(t=>t.id==x.dataset.partnerTask);if(t){t.done=x.checked;save();if(x.checked)celebrate('Study Partner task completed!');render('partner')}});
   $('partnerChapterSearch').oninput=()=>{const q=$('partnerChapterSearch').value.toLowerCase().trim();document.querySelectorAll('[data-partner-chapter]').forEach(x=>{const label=x.closest('label');label.style.display=label.textContent.toLowerCase().includes(q)?'flex':'none'});document.querySelectorAll('#content details').forEach(d=>{const any=[...d.querySelectorAll('[data-partner-chapter]')].some(x=>x.closest('label').style.display!=='none');if(q&&any)d.open=true})};
   $('createPartnerTasks').onclick=()=>{const added=syncStudyPartnerDailyTasks();go('tasks');toast(added?added+' new syllabus tasks added automatically':'Today\'s syllabus tasks are already up to date')};
-  $('toggleFullTestPlan').onclick=()=>{const box=$('fullTestPlan'),open=box.style.display!=='none';box.style.display=open?'none':'block';$('toggleFullTestPlan').textContent=open?'View full schedule ('+futurePartnerTasks.length+' tasks)':'Hide full schedule'};
+  $('toggleFullTestPlan').onclick=()=>{const box=$('fullTestPlan'),open=box.style.display!=='none';box.style.display=open?'none':'block';$('toggleFullTestPlan').textContent=open?'View full schedule':'Hide full schedule'};
   document.querySelectorAll('[data-fullplan-task]').forEach(x=>x.onchange=()=>{const t=data.tasks.find(t=>t.id==x.dataset.fullplanTask);if(t){t.done=x.checked;save();if(x.checked)celebrate('Study Partner task completed!');render('partner');$('fullTestPlan').style.display='block';$('toggleFullTestPlan').textContent='Hide full schedule'}});
 
  }
