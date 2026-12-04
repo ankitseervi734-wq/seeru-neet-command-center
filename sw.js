@@ -20,7 +20,7 @@ seeruMessaging.onBackgroundMessage(payload=>{
   };
   return self.registration.showNotification(title,options);
 });
-const CACHE_NAME = 'seeru-study-partner-v23';
+const CACHE_NAME = 'seeru-study-partner-v24';
 const APP_FILES = [
   './',
   './index.html',
