@@ -50,7 +50,22 @@ async function handleRequest(request,env) {
   if(request.method==="OPTIONS") return new Response(null,{status:204,headers:cors});
   const url=new URL(request.url);
   if(request.method==="GET" && url.pathname==="/health") return json({ok:true,service:"SEERU push scheduler"});
-  if(!authorized(request,env)) return json({ok:false,error:"Unauthorized. Check the Worker API token."},401);
+  if(!authorized(request,env)) {
+    const expected=String(env.SEERU_API_TOKEN||"").trim();
+    const auth=(request.headers.get("Authorization")||"").trim();
+    const supplied=auth.startsWith("Bearer ") ? auth.slice(7) : "";
+    return json({
+      ok:false,
+      error:"Unauthorized. Check the Worker API token.",
+      diagnostics:{
+        secretConfigured:!!expected,
+        authorizationHeaderReceived:!!auth,
+        bearerFormatValid:auth.startsWith("Bearer "),
+        suppliedLength:supplied.length,
+        configuredLength:expected.length
+      }
+    },401);
+  }
   if(request.method==="GET" && url.pathname==="/api/status") return json({ok:true,service:"SEERU push scheduler",authenticated:true});
   if(request.method!=="POST") return json({error:"Not found"},404);
   let data; try{data=await request.json()}catch{return json({error:"Invalid JSON"},400)};
