@@ -1,12 +1,17 @@
+const ALLOWED_ORIGIN = "https://ankitseervi734-wq.github.io";
 const cors = {
-  "Access-Control-Allow-Origin": "https://ankitseervi734-wq.github.io",
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Authorization,Content-Type",
   "Vary": "Origin"
 };
 const json = (data, status=200) => new Response(JSON.stringify(data), {status, headers:{...cors,"Content-Type":"application/json"}});
-const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
 const enc = s => new TextEncoder().encode(s);
+const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
+async function sha(value) {
+  const digest = await crypto.subtle.digest("SHA-256", enc(value));
+  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
 async function accessToken(env) {
   const cached = await env.REMINDERS.get("oauth:token", "json");
   if (cached && cached.exp > Date.now()+60000) return cached.token;
@@ -15,7 +20,7 @@ async function accessToken(env) {
   const head = b64u(enc(JSON.stringify({alg:"RS256",typ:"JWT"})));
   const claim = b64u(enc(JSON.stringify({iss:sa.client_email,scope:"https://www.googleapis.com/auth/firebase.messaging",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600})));
   const unsigned = head+"."+claim;
-  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,"");
+  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   const binary = Uint8Array.from(atob(pem), c=>c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8",binary,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc(unsigned));
@@ -26,57 +31,72 @@ async function accessToken(env) {
   await env.REMINDERS.put("oauth:token",JSON.stringify({token:data.access_token,exp:Date.now()+Math.max(60,(data.expires_in||3600)-120)*1000}),{expirationTtl:3500});
   return data.access_token;
 }
-async function sendPush(env, token, title, body, reminderId) {
+async function sendPush(env, token, title, body, tag) {
   const bearer = await accessToken(env);
   const res = await fetch("https://fcm.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+"/messages:send",{
     method:"POST",headers:{"Authorization":"Bearer "+bearer,"Content-Type":"application/json"},
-    body:JSON.stringify({message:{token,notification:{title,body},webpush:{notification:{title,body,icon:"https://ankitseervi734-wq.github.io/seeru-neet-command-center/SEERU_GitHub_Pages_Upload/icons/icon-192.png",tag:"seeru-"+reminderId,renotify:false}}}})
+    body:JSON.stringify({message:{token,notification:{title,body},webpush:{notification:{title,body,icon:"https://ankitseervi734-wq.github.io/seeru-neet-command-center/SEERU_GitHub_Pages_Upload/icons/icon-192.png",tag:"seeru-"+tag,renotify:false}}}})
   });
   if(!res.ok) throw new Error("FCM send failed: "+(await res.text()).slice(0,400));
 }
-async function handleRequest(request, env) {
+function authorized(request,env) {
+  const value=request.headers.get("Authorization")||"";
+  return !!env.SEERU_API_TOKEN && value==="Bearer "+env.SEERU_API_TOKEN;
+}
+async function handleRequest(request,env) {
   const origin=request.headers.get("Origin");
-  if(origin && origin!=="https://ankitseervi734-wq.github.io") return json({error:"Origin not allowed"},403);
+  if(origin && origin!==ALLOWED_ORIGIN) return json({error:"Origin not allowed"},403);
   if(request.method==="OPTIONS") return new Response(null,{status:204,headers:cors});
   const url=new URL(request.url);
   if(request.method==="GET" && url.pathname==="/health") return json({ok:true,service:"SEERU push scheduler"});
+  if(!authorized(request,env)) return json({ok:false,error:"Unauthorized. Check the Worker API token."},401);
   if(request.method!=="POST") return json({error:"Not found"},404);
-  let data; try{data=await request.json()}catch{return json({error:"Invalid JSON"},400)}
-  if(!/^[a-f0-9-]{24,80}$/i.test(data.deviceId||"")) return json({error:"Invalid deviceId"},400);
-  if(url.pathname==="/register"){
-    if(typeof data.token!=="string" || data.token.length<40 || data.token.length>6000) return json({error:"Invalid FCM token"},400);
-    await env.REMINDERS.put("device:"+data.deviceId,JSON.stringify({token:data.token,updatedAt:Date.now()}),{expirationTtl:60*60*24*120});
-    return json({ok:true});
-  }
-  if(url.pathname==="/reminders"){
-    if(!Array.isArray(data.reminders) || data.reminders.length>100) return json({error:"Send up to 100 reminders"},400);
-    const list=await env.REMINDERS.list({prefix:"job:"+data.deviceId+":"});
-    for(const key of list.keys) await env.REMINDERS.delete(key.name);
-    let saved=0;
-    for(const r of data.reminders){
-      const at=Number(r.fireAt);
-      if(!r.id || !Number.isFinite(at) || at<Date.now()-60000 || at>Date.now()+1000*60*60*24*90) continue;
-      const id=String(r.id).replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
-      await env.REMINDERS.put("job:"+data.deviceId+":"+id,JSON.stringify({deviceId:data.deviceId,title:String(r.title||"SEERU Study Reminder").slice(0,100),body:String(r.body||"Time for your study task.").slice(0,240),fireAt:at}),{expirationTtl:60*60*24*91});
-      saved++;
+  let data; try{data=await request.json()}catch{return json({error:"Invalid JSON"},400)};
+  if(url.pathname==="/api/sync") {
+    if(typeof data.token!=="string" || data.token.length<40 || data.token.length>6000) return json({ok:false,error:"Invalid FCM token"},400);
+    if(!Array.isArray(data.reminders) || data.reminders.length>300) return json({ok:false,error:"Send up to 300 reminders"},400);
+    const deviceId=await sha(data.token);
+    await env.REMINDERS.put("device:"+deviceId,JSON.stringify({token:data.token,updatedAt:Date.now()}),{expirationTtl:60*60*24*120});
+    await env.REMINDERS.put("active-device",deviceId,{expirationTtl:60*60*24*120});
+    const prefix="job:"+deviceId+":";
+    let cursor;
+    do {
+      const old=await env.REMINDERS.list({prefix,cursor,limit:1000});
+      for(const item of old.keys) await env.REMINDERS.delete(item.name);
+      cursor=old.list_complete?undefined:old.cursor;
+    } while(cursor);
+    let synced=0;
+    for(const r of data.reminders) {
+      const at=Number(r.at);
+      if(!r.id || !Number.isFinite(at) || at<Date.now()-60000 || at>Date.now()+90*86400000) continue;
+      const id=String(r.id).replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
+      await env.REMINDERS.put(prefix+id,JSON.stringify({deviceId,title:String(r.title||"SEERU Study Reminder").slice(0,100),body:String(r.body||"Time for your study task.").slice(0,240),at}),{expirationTtl:60*60*24*91});
+      synced++;
     }
-    return json({ok:true,saved});
+    return json({ok:true,synced});
+  }
+  if(url.pathname==="/api/test") {
+    const deviceId=await env.REMINDERS.get("active-device");
+    if(!deviceId) return json({ok:false,error:"No device registered yet. Enable notifications and sync first."},400);
+    const device=await env.REMINDERS.get("device:"+deviceId,"json");
+    if(!device?.token) return json({ok:false,error:"No registered FCM token found."},400);
+    await sendPush(env,device.token,"SEERU cloud push test","Your free Cloudflare background push connection is working.","cloud-test");
+    return json({ok:true,message:"Cloud push test sent. Check your notification centre."});
   }
   return json({error:"Not found"},404);
 }
-async function scheduled(env) {
-  const now=Date.now();
+async function scheduled(controller,env,ctx) {
   const due=await env.REMINDERS.list({prefix:"job:",limit:1000});
-  for(const item of due.keys){
+  const now=Date.now();
+  for(const item of due.keys) {
     const job=await env.REMINDERS.get(item.name,"json");
-    if(!job || job.fireAt>now) continue;
+    if(!job || job.at>now) continue;
     const device=await env.REMINDERS.get("device:"+job.deviceId,"json");
-    try{
+    try {
       if(device?.token) await sendPush(env,device.token,job.title,job.body,item.name.split(":").slice(-1)[0]);
       await env.REMINDERS.delete(item.name);
-    }catch(e){
-      console.error("SEERU push job failed",item.name,e);
-      if(String(e).includes("UNREGISTERED") || String(e).includes("NOT_FOUND")) await env.REMINDERS.delete("device:"+job.deviceId);
+    } catch(error) {
+      console.error("SEERU push job failed",item.name,error);
       await env.REMINDERS.delete(item.name);
     }
   }
