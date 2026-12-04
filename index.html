@@ -279,33 +279,57 @@ function scheduleMorningReminder(){
  },next-now);
 }
 function syncStudyPartnerDailyTasks(){
- const p=data.settings.studyPartner||{},selected=p.syllabus||[],hours=Math.max(1,Number(p.hours||4)),todayKey=today();
- // Carry unfinished Study Partner work forward automatically.
- data.tasks.filter(t=>t.partnerGenerated&&!t.done&&t.date<todayKey).forEach(t=>t.date=todayKey);
- const testDate=p.testDate||'',days=testDate?Math.ceil((new Date(testDate+'T00:00:00')-new Date(todayKey+'T00:00:00'))/86400000):null;
- const testMode=days!==null&&days>=0&&days<=30;
- let chapters=selected.map(name=>data.chapters.find(ch=>ch.name===name)).filter(ch=>ch&&ch.status!=='Completed');
- if(!chapters.length) chapters=data.chapters.filter(ch=>ch.status!=='Completed'&&(ch.strength==='Weak'||ch.status==='In progress'));
- // A completed Study Partner chapter session advances the queue; completed syllabus chapters are also skipped.
- chapters=chapters.filter(ch=>!data.tasks.some(t=>t.partnerGenerated&&t.partnerChapterKey===ch.name&&t.done));
- chapters.sort((a,b)=>{
-   const rank=ch=>testMode&&selected.includes(ch.name)?0:(ch.strength==='Weak'?1:ch.status==='In progress'?2:3);
-   return rank(a)-rank(b);
- });
- const existing=data.tasks.filter(t=>t.date===todayKey&&!t.done);
- let minutesUsed=existing.reduce((n,t)=>n+(Number(t.minutes)||0),0);
- let remaining=Math.max(0,hours*60-minutesUsed);
- let added=0;
- for(const ch of chapters){
-   if(remaining<30)break;
-   if(data.tasks.some(t=>t.date===todayKey&&t.partnerGenerated&&t.partnerChapterKey===ch.name))continue;
-   const mins=Math.min(remaining,testMode?60:50);
-   const name=(testMode?'Test prep: ':'Strengthen: ')+ch.name;
-   data.tasks.push({id:Date.now()+added,name,subject:ch.subject,date:todayKey,priority:testMode?'High':'Medium',minutes:String(mins),done:false,partnerGenerated:true,partnerChapterKey:ch.name,partnerKey:name});
-   remaining-=mins;added++;
+ const p=data.settings.studyPartner||{},selected=p.syllabus||[],hours=Math.max(1,Number(p.hours||4));
+ const testDate=p.testDate||'';
+ if(!testDate||!selected.length)return 0;
+ const dateOnly=d=>{const x=new Date(d+'T00:00:00');return Number.isNaN(x.getTime())?null:x};
+ const addDays=(d,n)=>{const x=dateOnly(d);if(!x)return '';x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+ const todayKey=today(),todayDate=dateOnly(todayKey),exam=dateOnly(testDate);
+ if(!todayDate||!exam||exam<todayDate)return 0;
+ // Finish the first pass 7 days before the test; keep at least 2 days for revision if time is short.
+ const daysToTest=Math.round((exam-todayDate)/86400000);
+ const buffer=Math.min(7,Math.max(2,Math.floor(daysToTest*0.25)));
+ const finishDate=addDays(testDate,-buffer);
+ const availableDays=Math.max(1,Math.round((dateOnly(finishDate)-todayDate)/86400000)+1);
+ const chapters=selected.map(name=>data.chapters.find(ch=>ch.name===name)).filter(ch=>ch&&ch.status!=='Completed');
+ const signature=JSON.stringify({testDate,selected:chapters.map(c=>c.name),hours});
+ if(p.planSignature!==signature){
+   data.tasks=data.tasks.filter(t=>!t.partnerGenerated);
+   p.planSignature=signature;
+   let sessions=[];
+   chapters.forEach(ch=>{
+     const heavyPhysics=['Rotational Motion','Laws of Motion','Work, Energy and Power','Electrostatics','Current Electricity','Magnetic Effects of Current and Magnetism','Optics','Electromagnetic Induction and AC'];
+     const heavyChem=['Chemical Bonding and Molecular Structure','Equilibrium','Chemical Thermodynamics','Some Basic Principles of Organic Chemistry','Organic Compounds Containing Oxygen','Coordination Compounds'];
+     const heavyBio=['Animal Kingdom','Plant Kingdom','Molecular Basis of Inheritance','Principles of Inheritance and Variation'];
+     let count=(ch.subject==='Physics'&&heavyPhysics.includes(ch.name))||(ch.subject==='Chemistry'&&heavyChem.includes(ch.name))||(ch.subject==='Biology'&&heavyBio.includes(ch.name))?2:1;
+     if(ch.strength==='Weak'&&count===1)count=2;
+     for(let part=1;part<=count;part++)sessions.push({ch,part,count});
+   });
+   // Balance subjects and spread sessions across the available days; never dump one subject into a single day.
+   const subjectOrder=['Physics','Chemistry','Biology'];
+   sessions.sort((a,b)=>a.part-b.part||subjectOrder.indexOf(a.ch.subject)-subjectOrder.indexOf(b.ch.subject));
+   const dailyCap=Math.max(1,Math.min(3,Math.floor((hours*60*0.5)/60)));
+   const loads=Array.from({length:availableDays},()=>[]);
+   sessions.forEach((session,i)=>{
+     let candidates=loads.map((items,index)=>({items,index})).filter(x=>x.items.length<dailyCap);
+     if(!candidates.length)return;
+     candidates.sort((a,b)=>a.items.length-b.items.length||a.index-b.index);
+     // Prefer a day that doesn't already contain this subject, to keep the daily mix balanced.
+     const slot=candidates.find(x=>!x.items.some(y=>y.ch.subject===session.ch.subject))||candidates[0];
+     slot.items.push(session);
+   });
+   loads.forEach((items,dayIndex)=>items.forEach((session,slotIndex)=>{
+     const ch=session.ch,day=addDays(todayKey,dayIndex);
+     const label=session.count>1?' · Part '+session.part+'/'+session.count:'';
+     const name='Test prep: '+ch.name+label;
+     data.tasks.push({id:Date.now()+dayIndex*100+slotIndex+Math.floor(Math.random()*50),name,subject:ch.subject,date:day,priority:'High',minutes:'60',done:false,partnerGenerated:true,partnerChapterKey:ch.name,partnerKey:name,partnerSession:session.part});
+   }));
+   save();
  }
- if(added||data.tasks.some(t=>t.partnerGenerated&&t.date===todayKey&&!t.done))save();
- return added;
+ // Carry unfinished sessions forward only when their scheduled day has passed; don't move future sessions.
+ data.tasks.filter(t=>t.partnerGenerated&&!t.done&&t.date<todayKey).forEach(t=>t.date=todayKey);
+ if(data.tasks.some(t=>t.partnerGenerated&&t.date===todayKey&&!t.done))save();
+ return 0;
 }
 function render(page='dashboard'){
  syncStudyPartnerDailyTasks();
@@ -317,12 +341,12 @@ const pages={
  partner(){
  const p=data.settings.studyPartner||{},selected=p.syllabus||[],testDate=p.testDate||'',boardDate=p.boardDate||'',hours=Number(p.hours||4);
  const days=testDate?Math.ceil((new Date(testDate+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000):null;
- const testMode=days!==null&&days>=0&&days<=21;
+ const testMode=days!==null&&days>=0&&days<=30;
  const groups=['Physics','Chemistry','Biology'];
  const options=groups.map(subject=>{const chapters=data.chapters.filter(ch=>ch.subject===subject);return '<details class="card" open style="padding:12px;margin:8px 0"><summary style="cursor:pointer;color:var(--gold);font-weight:700">'+subject+' · '+chapters.filter(ch=>selected.includes(ch.name)).length+'/'+chapters.length+' selected</summary><div class="list" style="margin-top:10px">'+chapters.map(ch=>'<label class="item" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-partner-chapter="'+ch.id+'" '+(selected.includes(ch.name)?'checked':'')+'><main><strong>'+esc(ch.name)+'</strong><small>'+esc(ch.status)+' · '+esc(ch.strength)+'</small></main></label>').join('')+'</div></details>'}).join('');
  const picks=selected.map(n=>data.chapters.find(ch=>ch.name===n)).filter(Boolean);
  const weak=data.chapters.filter(ch=>ch.status!=='Completed'&&(ch.strength==='Weak'||ch.status==='In progress'));
- const priorities=testMode?(picks.length?picks:weak).slice(0,5):weak.slice(0,3);
+ const priorities=testMode?(picks.length?picks:weak).slice(0,3):weak.slice(0,3);
  const pending=data.tasks.filter(t=>t.date<=today()&&!t.done).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  const revisions=data.revisions.filter(r=>!r.done).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  const plan=[];let left=hours*60;
@@ -332,7 +356,7 @@ const pages={
  if(left>=25)plan.push({name:'Timed question practice + error review',subject:'NEET practice',mins:Math.min(left,45),tag:'PRACTICE'});
  const partnerTaskFor=name=>data.tasks.find(t=>t.date===today()&&t.partnerGenerated&&t.partnerKey===name);
  const taskToday=data.tasks.filter(t=>t.date===today()),done=taskToday.filter(t=>t.done).length;
- return '<div class="card notifybox"><div class="sectionhead"><h2>✦ SEERU Study Partner</h2><span class="pill '+(testMode?'warn':'good')+'">'+(testMode?'TEST-FIRST MODE':'DAILY MODE')+'</span></div><p class="muted small">'+(testMode?'Upcoming test syllabus gets first priority.':'NEET daily plan: pending tasks, weak chapters and revision. Boards remain secondary.')+'</p><div class="formgrid two"><div class="field"><label>Next test date</label><input id="partnerTestDate" type="date" value="'+esc(testDate)+'"></div><div class="field"><label>Class 12 board date (optional)</label><input id="partnerBoardDate" type="date" value="'+esc(boardDate)+'"></div><div class="field"><label>Study time available today</label><select id="partnerHours">'+[2,3,4,5,6,7].map(n=>'<option value="'+n+'" '+(hours===n?'selected':'')+'>'+n+' hours</option>').join('')+'</select></div></div><div class="sectionhead" style="margin-top:16px"><h2>Choose test syllabus</h2><span class="pill">'+selected.length+' selected</span></div><p class="muted small">Bas upcoming test ke chapters select kar. Study Partner roz inmein se priority ke hisaab se tasks khud Daily Tasks mein add karega; complete hote hi next chapter queue mein aayega.</p><input id="partnerChapterSearch" placeholder="Search chapter..." style="width:100%;margin:8px 0">'+options+'<button id="savePartner" style="margin-top:10px">Save selected syllabus & build plan</button></div><div class="grid"><div class="card"><div class="muted small">DAYS TO TEST</div><div class="stat">'+(days===null?'—':days<0?'Passed':days===0?'Today':days)+'</div></div><div class="card"><div class="muted small">TEST CHAPTERS SELECTED</div><div class="stat">'+picks.length+'</div></div><div class="card"><div class="muted small">TODAY TASKS DONE</div><div class="stat">'+done+'/'+taskToday.length+'</div></div><div class="card"><div class="muted small">PLAN LENGTH</div><div class="stat">'+Math.floor(plan.reduce((n,x)=>n+x.mins,0)/60)+'h '+(plan.reduce((n,x)=>n+x.mins,0)%60)+'m</div></div></div><div class="grid2"><div class="card"><div class="sectionhead"><h2>Today&#39;s action plan</h2><span class="pill">'+(testMode?'Test first':'NEET focus')+'</span></div><p class="muted small">Flexible sessions; fit them around coaching and breaks.</p>'+(plan.length?'<div class="list">'+plan.map((x,i)=>{const linked=partnerTaskFor(x.name);return '<div class="item"><input type="checkbox" data-partner-task="'+(linked?linked.id:'')+'" '+(linked&&linked.done?'checked':'')+' '+(linked?'':'disabled')+'><main><strong>'+(i+1)+'. '+esc(x.name)+'</strong><small>'+esc(x.subject)+' · '+x.mins+' min'+(linked?' · Synced with Daily Tasks':' · Add to Daily Tasks to sync')+'</small></main><span class="pill">'+x.tag+'</span></div>'}).join('')+'</div>':'<div class="empty">Select test chapters or mark weak chapters in Syllabus.</div>')+'<button id="createPartnerTasks" style="margin-top:12px" '+(plan.length?'':'disabled')+'>↻ Refresh automatic plan</button></div><div class="card"><div class="sectionhead"><h2>Priority list</h2></div>'+(priorities.length?'<div class="list">'+priorities.map((ch,i)=>'<div class="item"><main><strong>'+(i+1)+'. '+esc(ch.name)+'</strong><small>'+ch.subject+' · '+ch.status+' · '+ch.strength+'</small></main><span class="pill">'+(testMode?'TEST':'WEAK')+'</span></div>').join('')+'</div>':'<div class="empty">No weak chapters marked yet.</div>')+(revisions.length?'<p class="muted small" style="margin-top:12px">Next revision: '+esc(revisions[0].topic)+'</p>':'')+'<button class="secondary" data-go="syllabus" style="margin-top:10px">Open syllabus tracker</button></div></div>';
+ return '<div class="card notifybox"><div class="sectionhead"><h2>✦ SEERU Study Partner</h2><span class="pill '+(testMode?'warn':'good')+'">'+(testMode?'TEST-FIRST MODE':'DAILY MODE')+'</span></div><p class="muted small">'+(testMode?'Upcoming test syllabus gets first priority.':'NEET daily plan: pending tasks, weak chapters and revision. Boards remain secondary.')+'</p><div class="formgrid two"><div class="field"><label>Next test date</label><input id="partnerTestDate" type="date" value="'+esc(testDate)+'"></div><div class="field"><label>Class 12 board date (optional)</label><input id="partnerBoardDate" type="date" value="'+esc(boardDate)+'"></div><div class="field"><label>Study time available today</label><select id="partnerHours">'+[2,3,4,5,6,7].map(n=>'<option value="'+n+'" '+(hours===n?'selected':'')+'>'+n+' hours</option>').join('')+'</select></div></div><div class="sectionhead" style="margin-top:16px"><h2>Choose test syllabus</h2><span class="pill">'+selected.length+' selected</span></div><p class="muted small">Test date save karte hi Partner chapters ko multiple days mein balance karega. Target: test se pehle first pass khatam, phir revision buffer. Daily workload tumhare selected study hours ka lagbhag aadha rahega.</p><input id="partnerChapterSearch" placeholder="Search chapter..." style="width:100%;margin:8px 0">'+options+'<button id="savePartner" style="margin-top:10px">Save selected syllabus & build plan</button></div><div class="grid"><div class="card"><div class="muted small">DAYS TO TEST</div><div class="stat">'+(days===null?'—':days<0?'Passed':days===0?'Today':days)+'</div></div><div class="card"><div class="muted small">TEST CHAPTERS SELECTED</div><div class="stat">'+picks.length+'</div></div><div class="card"><div class="muted small">TODAY TASKS DONE</div><div class="stat">'+done+'/'+taskToday.length+'</div></div><div class="card"><div class="muted small">PLAN LENGTH</div><div class="stat">'+Math.floor(plan.reduce((n,x)=>n+x.mins,0)/60)+'h '+(plan.reduce((n,x)=>n+x.mins,0)%60)+'m</div></div></div><div class="grid2"><div class="card"><div class="sectionhead"><h2>Today&#39;s action plan</h2><span class="pill">'+(testMode?'Test first':'NEET focus')+'</span></div><p class="muted small">Flexible sessions; fit them around coaching and breaks.</p>'+(plan.length?'<div class="list">'+plan.map((x,i)=>{const linked=partnerTaskFor(x.name);return '<div class="item"><input type="checkbox" data-partner-task="'+(linked?linked.id:'')+'" '+(linked&&linked.done?'checked':'')+' '+(linked?'':'disabled')+'><main><strong>'+(i+1)+'. '+esc(x.name)+'</strong><small>'+esc(x.subject)+' · '+x.mins+' min'+(linked?' · Synced with Daily Tasks':' · Add to Daily Tasks to sync')+'</small></main><span class="pill">'+x.tag+'</span></div>'}).join('')+'</div>':'<div class="empty">Select test chapters or mark weak chapters in Syllabus.</div>')+'<button id="createPartnerTasks" style="margin-top:12px" '+(plan.length?'':'disabled')+'>↻ Refresh automatic plan</button></div><div class="card"><div class="sectionhead"><h2>Priority list</h2></div>'+(priorities.length?'<div class="list">'+priorities.map((ch,i)=>'<div class="item"><main><strong>'+(i+1)+'. '+esc(ch.name)+'</strong><small>'+ch.subject+' · '+ch.status+' · '+ch.strength+'</small></main><span class="pill">'+(testMode?'TEST':'WEAK')+'</span></div>').join('')+'</div>':'<div class="empty">No weak chapters marked yet.</div>')+(revisions.length?'<p class="muted small" style="margin-top:12px">Next revision: '+esc(revisions[0].topic)+'</p>':'')+'<button class="secondary" data-go="syllabus" style="margin-top:10px">Open syllabus tracker</button></div></div>';
  },
  dashboard(){let total=data.chapters.length,done=data.chapters.filter(c=>c.status==='Completed').length,todayTasks=data.tasks.filter(t=>t.date===today()),tdone=todayTasks.filter(t=>t.done).length,last=data.tests.at(-1);
  return `<div class="grid">
