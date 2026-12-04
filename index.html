@@ -185,6 +185,47 @@ tbody tr:hover{background:rgba(214,180,95,.035)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+/* Refined chapter cards: keep titles separate from controls at every width. */
+.chapter-card{background:linear-gradient(145deg,#151813 0%,#101310 72%);border-color:#4a402b}
+.chapter-entry{min-width:0;padding:10px;border:1px solid rgba(214,180,95,.13);border-radius:13px;background:linear-gradient(110deg,rgba(214,180,95,.045),rgba(255,255,255,.012));transition:border-color .18s ease,transform .18s ease}
+.chapter-entry:hover{border-color:rgba(214,180,95,.38);transform:translateY(-1px)}
+.chapter-item{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(330px,1.6fr) auto;gap:13px;align-items:center;padding:3px;border:0;background:transparent;overflow:visible}
+.chapter-item:hover{background:transparent;border-color:transparent}
+.chapter-info{min-width:0!important;overflow-wrap:anywhere}
+.chapter-info strong{font-size:14px;line-height:1.35;white-space:normal}
+.chapter-info small{display:block;margin-top:4px}
+.chapter-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
+.chapter-controls select{width:100%;min-width:0;max-width:none!important;padding:9px 8px;font-size:12px;border-color:#49412e;background:#0c0e0d}
+.chapter-controls select[data-mastery]{border-color:#94763a;background:linear-gradient(180deg,#17160f,#0c0e0d)}
+.chapter-actions{display:flex;gap:6px;align-items:center}
+.chapter-actions button{padding:8px 10px;white-space:nowrap}
+.chapter-task-preview{padding:5px 8px 2px 12px;overflow-wrap:anywhere}
+@media(max-width:900px){
+ .chapter-item{grid-template-columns:minmax(0,1fr);gap:9px}
+ .chapter-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .chapter-actions{justify-content:flex-end}
+}
+@media(max-width:560px){
+ .chapter-entry{padding:9px;margin:0 0 2px}
+ .chapter-item{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ .chapter-info{width:100%;padding:2px 2px 5px}
+ .chapter-info strong{font-size:14px;line-height:1.4}
+ .chapter-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .chapter-controls select{font-size:12px;padding:9px 7px;min-height:40px}
+ .chapter-controls select:last-child{grid-column:1/-1}
+ .chapter-actions{display:grid;grid-template-columns:1fr 42px;gap:7px}
+ .chapter-actions button{min-height:39px}
+ .chapter-task-preview{padding:5px 3px 1px}
+}
+/* Small desktop polish without changing SEERU's black-and-gold identity. */
+@media(min-width:901px){
+ .main{padding:34px clamp(24px,3vw,48px)}
+ .card{border-radius:17px}
+ .top{margin-bottom:27px}
+ .nav button{transition:background .18s ease,border-color .18s ease,color .18s ease}
+}
+
 </style>
 <meta name="theme-color" content="#080808">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -393,7 +434,7 @@ const pages={
  roadmap(){return `<div class="card"><div class="sectionhead"><h2>Your five-month roadmap</h2><span class="pill">Editable</span></div><p class="muted small">Use this as a direction. Adjust goals to your coaching schedule, test results and remaining syllabus.</p>${data.roadmap.map((m,i)=>`<div class="card" style="background:#100d1b;margin:10px 0"><div class="row between"><b>${esc(m.name)}</b><span class="pill">Phase ${i+1}</span></div><textarea rows="2" data-roadmap="${i}" style="margin-top:8px">${esc(m.goal)}</textarea></div>`).join('')}<button id="saveRoadmap">Save roadmap</button></div>`},
  analytics(){let bySubject=['Physics','Chemistry','Biology'].map(s=>{let x=subjectStats(s);return `<div style="margin:12px 0"><div class="row between"><b>${s}</b><span class="muted small">${x.p}% · ${x.n}/${x.total}</span></div>${progress(x.n,x.total)}</div>`}).join('');let avg=data.tests.length?Math.round(data.tests.reduce((a,t)=>a+t.score,0)/data.tests.length):0;return `<div class="grid"><div class="card"><div class="muted small">CHAPTER COMPLETION</div><div class="stat">${pct(data.chapters.filter(c=>c.status==='Complete').length,data.chapters.length)}%</div></div><div class="card"><div class="muted small">TEST AVERAGE</div><div class="stat">${avg}</div></div><div class="card"><div class="muted small">REVISION COMPLETED</div><div class="stat">${data.revisions.filter(r=>r.done).length}/${data.revisions.length}</div></div><div class="card"><div class="muted small">MISTAKE LOG</div><div class="stat">${data.mistakes.length}</div></div></div><div class="grid2"><div class="card"><h2 style="font-size:17px">Subject progress</h2>${bySubject}</div><div class="card"><h2 style="font-size:17px">Test score trend</h2>${data.tests.length?data.tests.map(t=>`<div style="margin:10px 0"><div class="row between"><span class="small">${esc(t.name)}</span><b>${t.score}</b></div>${progress(Math.max(0,t.score),t.max)}</div>`).join(''):'<div class="empty">Add test results to see your trend.</div>'}</div></div><div class="card"><div class="sectionhead"><h2>Backup & restore</h2><span class="pill good">Local-first</span></div><p class="muted small">Your data is saved in this browser on this device. Export a JSON backup to keep a copy or move it to another device.</p><div class="actions"><button id="exportBtn">↓ Export backup</button><label class="secondary" style="padding:10px 13px;border-radius:10px;cursor:pointer;font-weight:700">↑ Import backup<input id="importFile" type="file" accept=".json,application/json" style="display:none"></label><button class="danger" id="resetData">Reset all data</button></div><p class="footerhint">Tip: export after major updates. Clearing browser data may remove this device's saved copy.</p></div>`}
 };
-function chapterList(filter){let arr=data.chapters.filter(c=>filter==='All'||c.subject===filter);return `<div class="card"><div class="list">${arr.map(c=>`<div class="item"><main><strong>${esc(c.name)}</strong><small>${c.subject} · ${c.tasks.length} tasks</small></main><select data-status="${c.id}" style="max-width:135px"><option ${c.status==='Not started'?'selected':''}>Not started</option><option ${c.status==='Started'?'selected':''}>Started</option><option ${c.status==='Paused'?'selected':''}>Paused</option><option ${c.status==='Complete'?'selected':''}>Complete</option></select><select data-strength="${c.id}" style="max-width:115px"><option ${c.strength==='Weak'?'selected':''}>Weak</option><option ${c.strength==='Average'?'selected':''}>Average</option><option ${c.strength==='Strong'?'selected':''}>Strong</option></select><select data-mastery="${c.id}" aria-label="${esc(c.name)} practice level" style="max-width:145px;border-color:#94763a"><option ${c.mastery==='Exercise'?'selected':''}>Exercise</option><option ${c.mastery==='Race'?'selected':''}>Race</option><option ${c.mastery==='Ultra Tested'?'selected':''}>Ultra Tested</option></select><button class="secondary" data-chaptertask="${c.id}">Tasks</button><button class="danger" data-delchapter="${c.id}">×</button></div>${c.tasks.length?`<div class="muted small" style="padding:0 12px 7px">${c.tasks.map(t=>`${t.done?'✓':'○'} ${esc(t.name)}`).join(' · ')}</div>`:''}`).join('')}</div></div>`}
+function chapterList(filter){let arr=data.chapters.filter(c=>filter==='All'||c.subject===filter);return `<div class="card chapter-card"><div class="list">${arr.map(c=>`<div class="chapter-entry"><div class="item chapter-item"><main class="chapter-info"><strong>${esc(c.name)}</strong><small>${c.subject} · ${c.tasks.length} tasks</small></main><div class="chapter-controls"><select data-status="${c.id}" aria-label="${esc(c.name)} chapter status"><option ${c.status==='Not started'?'selected':''}>Not started</option><option ${c.status==='Started'?'selected':''}>Started</option><option ${c.status==='Paused'?'selected':''}>Paused</option><option ${c.status==='Complete'?'selected':''}>Complete</option></select><select data-strength="${c.id}" aria-label="${esc(c.name)} strength"><option ${c.strength==='Weak'?'selected':''}>Weak</option><option ${c.strength==='Average'?'selected':''}>Average</option><option ${c.strength==='Strong'?'selected':''}>Strong</option></select><select data-mastery="${c.id}" aria-label="${esc(c.name)} practice level"><option ${c.mastery==='Exercise'?'selected':''}>Exercise</option><option ${c.mastery==='Race'?'selected':''}>Race</option><option ${c.mastery==='Ultra Tested'?'selected':''}>Ultra Tested</option></select></div><div class="chapter-actions"><button class="secondary" data-chaptertask="${c.id}">Tasks</button><button class="danger" data-delchapter="${c.id}" aria-label="Delete ${esc(c.name)}">×</button></div></div>${c.tasks.length?`<div class="muted small chapter-task-preview">${c.tasks.map(t=>`${t.done?'✓':'○'} ${esc(t.name)}`).join(' · ')}</div>`:''}</div>`).join('')}</div></div>`}
 function taskList(date){let a=data.tasks.filter(t=>t.date===date);return a.length?`<div class="list">${a.map(t=>`<div class="item"><input type="checkbox" data-taskcheck="${t.id}" ${t.done?'checked':''}><main><strong>${esc(t.name)}</strong><small>${esc(t.subject)} · ${esc(t.priority)} · ${t.minutes||'—'} min${t.partnerGenerated?' · ✦ Study Partner':''}</small></main><button class="danger" data-deltask="${t.id}">×</button></div>`).join('')}</div>`:'<div class="empty">No tasks for this date.</div>'}
 function wire(page){
  const $=id=>document.getElementById(id);
