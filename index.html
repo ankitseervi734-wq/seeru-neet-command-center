@@ -531,7 +531,11 @@ async function cloudflarePushRequest(path,method='GET',body=null){
   ...(body?{body:JSON.stringify(body)}:{})
  });
  const result=await response.json().catch(()=>({ok:false,error:'Worker returned an unreadable response'}));
- if(!response.ok||!result.ok)throw new Error(result.error||('Worker request failed ('+response.status+')'));
+ if(!response.ok||!result.ok){
+  const d=result.diagnostics;
+  const detail=d?' [secretConfigured='+d.secretConfigured+', authHeader='+d.authorizationHeaderReceived+', bearerFormat='+d.bearerFormatValid+', suppliedLength='+d.suppliedLength+', configuredLength='+d.configuredLength+']':'';
+  throw new Error((result.error||('Worker request failed ('+response.status+')'))+detail);
+ }
  return result;
 }
 async function syncCloudflarePush(showToast=true){
