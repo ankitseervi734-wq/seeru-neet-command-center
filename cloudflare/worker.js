@@ -50,6 +50,7 @@ async function handleRequest(request,env) {
   const url=new URL(request.url);
   if(request.method==="GET" && url.pathname==="/health") return json({ok:true,service:"SEERU push scheduler"});
   if(!authorized(request,env)) return json({ok:false,error:"Unauthorized. Check the Worker API token."},401);
+  if(request.method==="GET" && url.pathname==="/api/status") return json({ok:true,service:"SEERU push scheduler",authenticated:true});
   if(request.method!=="POST") return json({error:"Not found"},404);
   let data; try{data=await request.json()}catch{return json({error:"Invalid JSON"},400)};
   if(url.pathname==="/api/sync") {
