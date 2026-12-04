@@ -294,6 +294,56 @@ tbody tr:hover{background:rgba(214,180,95,.035)}
  .task-create-card #addTask{width:100%}
 }
 
+
+/* SEERU premium medical-detective visual identity */
+:root{--aqua:#83d4cc;--aqua-dim:#3d8d88}
+.brand{display:flex;align-items:center;gap:8px}
+.brand:before{content:"";width:25px;height:25px;display:inline-block;border:1px solid rgba(131,212,204,.55);border-radius:8px;background:linear-gradient(145deg,rgba(131,212,204,.2),rgba(214,180,95,.1));box-shadow:inset 0 0 12px rgba(131,212,204,.12),0 0 15px rgba(131,212,204,.08)}
+.brand .gold{margin-left:-27px;font-size:13px;position:relative;left:1px;color:var(--aqua)}
+.command-hero{position:relative;overflow:hidden;isolation:isolate;min-height:270px;margin:0 0 18px;padding:25px 28px 0;border:1px solid rgba(131,212,204,.32);border-radius:19px;background:radial-gradient(ellipse at 78% 44%,rgba(51,129,124,.2),transparent 34%),radial-gradient(ellipse at 10% 0%,rgba(214,180,95,.12),transparent 40%),linear-gradient(115deg,#101614 0%,#121713 50%,#0b1111 100%);box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.04)}
+.command-hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.16;background-image:linear-gradient(rgba(131,212,204,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(131,212,204,.15) 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(90deg,black,transparent 90%)}
+.hero-copy{position:relative;z-index:2;max-width:610px}
+.hero-kicker{display:flex;align-items:center;gap:9px;color:var(--aqua);font-size:9px;font-weight:850;letter-spacing:1.8px}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:#8de4c7;box-shadow:0 0 12px #8de4c7;animation:heroPulse 2s infinite}
+@keyframes heroPulse{50%{opacity:.45;box-shadow:0 0 3px #8de4c7}}
+.hero-code{margin-left:8px;color:#8c897c;border-left:1px solid #4a5148;padding-left:12px}
+.hero-copy h2{font-size:clamp(25px,3vw,39px);line-height:1.12;letter-spacing:-1.4px;margin:22px 0 9px;color:#f4f0e5}
+.hero-copy h2 em{font-style:normal;color:#e6cf8d;text-shadow:0 0 24px rgba(214,180,95,.18)}
+.hero-copy p{color:#aeb7a9;font-size:13px;margin:0}
+.hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:21px}
+.hero-tags span{padding:6px 9px;border:1px solid rgba(131,212,204,.24);border-radius:6px;background:rgba(8,17,16,.5);color:#9ddbd3;font-size:9px;font-weight:800;letter-spacing:.8px}
+.hero-art{position:absolute;right:6%;top:5px;width:260px;height:235px;display:grid;place-items:center}
+.hero-orbit{position:absolute;border:1px solid rgba(131,212,204,.22);border-radius:50%;transform:rotate(-25deg)}
+.orbit-one{width:220px;height:140px;border-style:dashed;animation:orbitSpin 28s linear infinite}
+.orbit-two{width:180px;height:180px;border-color:rgba(214,180,95,.25);border-right-color:transparent;animation:orbitSpin 22s linear infinite reverse}
+@keyframes orbitSpin{to{transform:rotate(335deg)}}
+.hero-core{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#233632 0%,#111a18 65%,#0b1110 100%);border:1px solid rgba(131,212,204,.42);box-shadow:0 0 42px rgba(69,160,150,.17),inset 0 0 25px rgba(131,212,204,.1)}
+.hero-core svg{width:112px;height:112px;filter:drop-shadow(0 0 8px rgba(131,212,204,.18))}
+.hero-chip{position:absolute;padding:6px 8px;border-radius:5px;background:rgba(9,15,14,.88);border:1px solid rgba(131,212,204,.3);color:#a6dcd5;font-size:8px;font-weight:800;letter-spacing:.6px;white-space:nowrap}
+.chip-top{top:28px;right:0}.chip-bottom{bottom:27px;left:0}
+.hero-cross{position:absolute;top:75px;right:7px;color:rgba(230,207,141,.45);font-size:20px}
+.hero-bottom{position:relative;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:22px -28px 0;padding:10px 28px;background:rgba(4,9,8,.38);border-top:1px solid rgba(131,212,204,.16);color:#858f84;font-size:8px;font-weight:800;letter-spacing:1.15px}
+.hero-bottom b{color:#8de4c7}.hero-bottom i{color:var(--gold)}
+@media(max-width:760px){
+ .command-hero{min-height:330px;padding:19px 17px 0}
+ .hero-copy{max-width:100%;padding-right:0}
+ .hero-kicker{font-size:8px;letter-spacing:1.1px;flex-wrap:wrap}
+ .hero-code{margin-left:2px;padding-left:8px}
+ .hero-copy h2{font-size:27px;margin:17px 0 7px}
+ .hero-copy p{max-width:260px;font-size:12px}
+ .hero-tags{margin-top:14px;gap:6px}
+ .hero-tags span{font-size:8px;padding:5px 7px}
+ .hero-art{width:155px;height:145px;right:2px;top:145px;opacity:.9}
+ .hero-core{width:88px;height:88px}
+ .hero-core svg{width:76px;height:76px}
+ .orbit-one{width:145px;height:95px}.orbit-two{width:125px;height:125px}
+ .chip-top{top:7px;right:0}.chip-bottom{bottom:5px;left:0}
+ .hero-cross{top:38px;right:0}
+ .hero-bottom{margin:16px -17px 0;padding:9px 17px;font-size:7px}
+ .hero-bottom span:nth-child(2){display:none}
+}
+@media(prefers-reduced-motion:reduce){.pulse-dot,.orbit-one,.orbit-two{animation:none}}
+
 </style>
 <meta name="theme-color" content="#080808">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -478,7 +528,7 @@ const pages={
  return '<div class="card notifybox"><div class="sectionhead"><h2>✦ SEERU Study Partner</h2><span class="pill '+(testMode?'warn':'good')+'">'+(testMode?'TEST-FIRST MODE':'DAILY MODE')+'</span></div><p class="muted small">'+(testMode?'Upcoming test syllabus gets first priority.':'NEET daily plan: pending tasks, weak chapters and revision. Boards remain secondary.')+'</p><div class="formgrid two"><div class="field"><label>Next test date</label><input id="partnerTestDate" type="date" value="'+esc(testDate)+'"></div><div class="field"><label>Class 12 board date (optional)</label><input id="partnerBoardDate" type="date" value="'+esc(boardDate)+'"></div><div class="field"><label>Study time available today</label><select id="partnerHours">'+[2,3,4,5,6,7].map(n=>'<option value="'+n+'" '+(hours===n?'selected':'')+'>'+n+' hours</option>').join('')+'</select></div></div><div class="sectionhead" style="margin-top:16px"><h2>Choose test syllabus</h2><span class="pill">'+selected.length+' selected</span></div><p class="muted small">Test date save karte hi Partner chapters ko multiple days mein balance karega. Target: test se pehle first pass khatam, phir revision buffer. Daily workload tumhare selected study hours ka lagbhag aadha rahega.</p><input id="partnerChapterSearch" placeholder="Search chapter..." style="width:100%;margin:8px 0">'+options+'<button id="savePartner" style="margin-top:10px">Save selected syllabus & build plan</button></div>'+syllabusPreview+scheduleHtml+'<div class="grid"><div class="card"><div class="muted small">DAYS TO TEST</div><div class="stat">'+(days===null?'—':days<0?'Passed':days===0?'Today':days)+'</div></div><div class="card"><div class="muted small">TEST CHAPTERS SELECTED</div><div class="stat">'+picks.length+'</div></div><div class="card"><div class="muted small">TODAY TASKS DONE</div><div class="stat">'+done+'/'+taskToday.length+'</div></div><div class="card"><div class="muted small">PLAN LENGTH</div><div class="stat">'+Math.floor(plan.reduce((n,x)=>n+x.mins,0)/60)+'h '+(plan.reduce((n,x)=>n+x.mins,0)%60)+'m</div></div></div><div class="grid2"><div class="card"><div class="sectionhead"><h2>Today&#39;s action plan</h2><span class="pill">'+(testMode?'Test first':'NEET focus')+'</span></div><p class="muted small">Flexible sessions; fit them around coaching and breaks.</p>'+(plan.length?'<div class="list">'+plan.map((x,i)=>{const linked=partnerTaskFor(x.name);return '<div class="item"><input type="checkbox" data-partner-task="'+(linked?linked.id:'')+'" '+(linked&&linked.done?'checked':'')+' '+(linked?'':'disabled')+'><main><strong>'+(i+1)+'. '+esc(x.name)+'</strong><small>'+esc(x.subject)+' · '+x.mins+' min'+(linked?' · Synced with Daily Tasks':' · Add to Daily Tasks to sync')+'</small></main><span class="pill">'+x.tag+'</span></div>'}).join('')+'</div>':'<div class="empty">Select test chapters or mark weak chapters in Syllabus.</div>')+'<button id="createPartnerTasks" style="margin-top:12px" '+(plan.length?'':'disabled')+'>↻ Refresh automatic plan</button></div><div class="card"><div class="sectionhead"><h2>Priority list</h2></div>'+(priorities.length?'<div class="list">'+priorities.map((ch,i)=>'<div class="item"><main><strong>'+(i+1)+'. '+esc(ch.name)+'</strong><small>'+ch.subject+' · '+ch.status+' · '+ch.strength+'</small></main><span class="pill">'+(testMode?'TEST':'WEAK')+'</span></div>').join('')+'</div>':'<div class="empty">No weak chapters marked yet.</div>')+(revisions.length?'<p class="muted small" style="margin-top:12px">Next revision: '+esc(revisions[0].topic)+'</p>':'')+'<button class="secondary" data-go="syllabus" style="margin-top:10px">Open syllabus tracker</button></div></div>';
  },
  dashboard(){let total=data.chapters.length,done=data.chapters.filter(c=>c.status==='Complete').length,todayTasks=data.tasks.filter(t=>t.date===today()),tdone=todayTasks.filter(t=>t.done).length,last=data.tests.at(-1);
- return `<div class="grid">
+ return `<section class="command-hero"><div class="hero-copy"><div class="hero-kicker"><span class="pulse-dot"></span> SEERU INTELLIGENCE DIVISION <span class="hero-code">MED / DETECTIVE UNIT · 01</span></div><h2>Think like a <em>doctor.</em><br>Investigate like a <em>detective.</em></h2><p>Observe the concept. Find the weak link. Solve with precision.</p><div class="hero-tags"><span>✚ MEDICAL SCIENCE</span><span>⌕ CASE ANALYSIS</span><span>⌁ NEET COMMAND</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-core"><svg viewBox="0 0 120 120" role="img"><path d="M60 13v94M13 60h94" stroke="#d9bd75" stroke-width="1" opacity=".18"/><path d="M50 22h20v27h27v22H70v27H50V71H23V49h27z" fill="none" stroke="#e7d18f" stroke-width="3" stroke-linejoin="round"/><circle cx="60" cy="60" r="45" fill="none" stroke="#74c8c1" stroke-width="1.2" stroke-dasharray="3 6" opacity=".8"/><path d="M80 82l19 19" stroke="#74c8c1" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="75" r="15" fill="#121a19" stroke="#74c8c1" stroke-width="3"/><path d="M68 75h16M76 67v16" stroke="#74c8c1" stroke-width="1.5" opacity=".8"/></svg></div><span class="hero-chip chip-top">✚ VITAL SIGNS: READY</span><span class="hero-chip chip-bottom">⌕ CASE FILE: NEET 2027</span><span class="hero-cross">✚</span></div><div class="hero-bottom"><span>FIELD STATUS <b>ACTIVE</b></span><span>KNOWLEDGE IS YOUR BEST DIAGNOSTIC TOOL</span><span>EST. 2026 <i>•</i> SEERU</span></div></section><div class="grid">
  <div class="card"><div class="muted small">SYLLABUS COMPLETED</div><div class="stat">${pct(done,total)}%</div><div class="muted small">${done} / ${total} chapters</div>${progress(done,total)}</div>
  <div class="card"><div class="muted small">TODAY'S TASKS</div><div class="stat">${tdone}/${todayTasks.length}</div><div class="muted small">Tasks completed</div>${progress(tdone,todayTasks.length)}</div>
  <div class="card"><div class="muted small">TESTS LOGGED</div><div class="stat">${data.tests.length}</div><div class="muted small">Practice and mock tests</div></div>
