@@ -59,22 +59,15 @@ async function handleRequest(request,env) {
     const deviceId=await sha(data.token);
     await env.REMINDERS.put("device:"+deviceId,JSON.stringify({token:data.token,updatedAt:Date.now()}),{expirationTtl:60*60*24*120});
     await env.REMINDERS.put("active-device",deviceId,{expirationTtl:60*60*24*120});
-    const prefix="job:"+deviceId+":";
-    let cursor;
-    do {
-      const old=await env.REMINDERS.list({prefix,cursor,limit:1000});
-      for(const item of old.keys) await env.REMINDERS.delete(item.name);
-      cursor=old.list_complete?undefined:old.cursor;
-    } while(cursor);
-    let synced=0;
+    const reminders=[];
     for(const r of data.reminders) {
       const at=Number(r.at);
       if(!r.id || !Number.isFinite(at) || at<Date.now()-60000 || at>Date.now()+90*86400000) continue;
       const id=String(r.id).replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
-      await env.REMINDERS.put(prefix+id,JSON.stringify({deviceId,title:String(r.title||"SEERU Study Reminder").slice(0,100),body:String(r.body||"Time for your study task.").slice(0,240),at}),{expirationTtl:60*60*24*91});
-      synced++;
+      reminders.push({id,title:String(r.title||"SEERU Study Reminder").slice(0,100),body:String(r.body||"Time for your study task.").slice(0,240),at});
     }
-    return json({ok:true,synced});
+    await env.REMINDERS.put("schedule:"+deviceId,JSON.stringify(reminders),{expirationTtl:60*60*24*91});
+    return json({ok:true,synced:reminders.length});
   }
   if(url.pathname==="/api/test") {
     const deviceId=await env.REMINDERS.get("active-device");
@@ -87,19 +80,25 @@ async function handleRequest(request,env) {
   return json({error:"Not found"},404);
 }
 async function scheduled(controller,env,ctx) {
-  const due=await env.REMINDERS.list({prefix:"job:",limit:1000});
+  const schedules=await env.REMINDERS.list({prefix:"schedule:",limit:100});
   const now=Date.now();
-  for(const item of due.keys) {
-    const job=await env.REMINDERS.get(item.name,"json");
-    if(!job || job.at>now) continue;
-    const device=await env.REMINDERS.get("device:"+job.deviceId,"json");
-    try {
-      if(device?.token) await sendPush(env,device.token,job.title,job.body,item.name.split(":").slice(-1)[0]);
-      await env.REMINDERS.delete(item.name);
-    } catch(error) {
-      console.error("SEERU push job failed",item.name,error);
-      await env.REMINDERS.delete(item.name);
+  for(const item of schedules.keys) {
+    const deviceId=item.name.slice("schedule:".length);
+    const device=await env.REMINDERS.get("device:"+deviceId,"json");
+    const jobs=await env.REMINDERS.get(item.name,"json")||[];
+    if(!Array.isArray(jobs)||!jobs.length) continue;
+    const pending=[];
+    let changed=false;
+    for(const job of jobs) {
+      if(Number(job.at)>now) {pending.push(job);continue;}
+      changed=true;
+      try {
+        if(device?.token) await sendPush(env,device.token,job.title,job.body,job.id);
+      } catch(error) {
+        console.error("SEERU push job failed",job.id,error);
+      }
     }
+    if(changed) await env.REMINDERS.put(item.name,JSON.stringify(pending),{expirationTtl:60*60*24*91});
   }
 }
 export default {fetch:handleRequest,scheduled};
