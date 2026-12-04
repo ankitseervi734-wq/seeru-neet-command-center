@@ -1007,8 +1007,20 @@ render('dashboard');scheduleMorningReminder();
 <script>
 // SEERU PWA: offline shell + install support on HTTPS hosting.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SEERU offline setup:', err));
+  window.addEventListener('load', async () => {
+    try {
+      // Remove any earlier origin-wide SEERU registration that could capture AST.
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations
+        .filter(reg => new URL(reg.scope).origin === location.origin &&
+                       new URL(reg.scope).pathname === '/')
+        .map(reg => reg.unregister()));
+      await navigator.serviceWorker.register('./sw.js', {
+        scope: '/seeru-neet-command-center/'
+      });
+    } catch (err) {
+      console.warn('SEERU offline setup:', err);
+    }
   });
 }
 </script>
