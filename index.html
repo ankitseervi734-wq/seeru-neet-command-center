@@ -424,8 +424,47 @@ input:focus,select:focus,textarea:focus{border-color:var(--aqua);box-shadow:0 0 
 <section id="content"></section>
 </main>
 </div><div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/13.0.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging-compat.js"></script>
 <script>
 const KEY='neet-command-center-v1';
+const SEERU_FIREBASE_CONFIG={
+  apiKey: "AIzaSyAo1prO0GmjW8BLovnCUbnWIQ6908ysCKE",
+  authDomain: "seeru-2e819.firebaseapp.com",
+  projectId: "seeru-2e819",
+  storageBucket: "seeru-2e819.firebasestorage.app",
+  messagingSenderId: "590810576941",
+  appId: "1:590810576941:web:fe877386c5a12d352de0a4",
+  measurementId: "G-2F0R5FFRVD"
+};
+const SEERU_FCM_VAPID_KEY='ADD_PUBLIC_VAPID_KEY_HERE';
+let seeruFirebaseMessaging=null;
+try{
+ if(window.firebase&&!firebase.apps.length)firebase.initializeApp(SEERU_FIREBASE_CONFIG);
+ if(window.firebase&&firebase.messaging.isSupported())seeruFirebaseMessaging=firebase.messaging();
+}catch(e){console.warn('SEERU Firebase Messaging initialization:',e)}
+async function setupFirebaseMessaging(){
+ if(!seeruFirebaseMessaging)return toast('Firebase Messaging is not supported in this browser.');
+ if(SEERU_FCM_VAPID_KEY==='ADD_PUBLIC_VAPID_KEY_HERE')return toast('Firebase connected. Next, add the Web Push public VAPID key.');
+ try{
+  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(permission!=='granted')return toast('Allow notifications to enable SEERU push alerts.');
+  const registration=await navigator.serviceWorker.ready;
+  const token=await seeruFirebaseMessaging.getToken({vapidKey:SEERU_FCM_VAPID_KEY,serviceWorkerRegistration:registration});
+  if(!token)throw new Error('No FCM registration token returned');
+  localStorage.setItem('seeru_fcm_registration_token',token);
+  toast('SEERU push registration successful on this device.');
+  return token;
+ }catch(e){console.error('SEERU FCM registration failed:',e);toast('Push setup failed: '+(e.message||'check Firebase settings'));return null}
+}
+if(seeruFirebaseMessaging){
+ seeruFirebaseMessaging.onMessage(async payload=>{
+  const title=payload.notification?.title||'SEERU';
+  const body=payload.notification?.body||'You have a new study update.';
+  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,icon:'./SEERU_GitHub_Pages_Upload/icons/icon-192.png',data:payload.data||{}})}catch(e){toast(title+' · '+body)}
+ });
+}
+
 const seed={
  chapters:[
  ['Physics','Physics and Measurement'],['Physics','Kinematics'],['Physics','Laws of Motion'],['Physics','Work, Energy and Power'],['Physics','Rotational Motion'],['Physics','Gravitation'],['Physics','Properties of Solids and Liquids'],['Physics','Thermodynamics'],['Physics','Kinetic Theory of Gases'],['Physics','Oscillations and Waves'],['Physics','Electrostatics'],['Physics','Current Electricity'],['Physics','Magnetic Effects of Current and Magnetism'],['Physics','Electromagnetic Induction and AC'],['Physics','Electromagnetic Waves'],['Physics','Optics'],['Physics','Dual Nature of Matter and Radiation'],['Physics','Atoms and Nuclei'],['Physics','Electronic Devices'],
@@ -479,7 +518,7 @@ function celebrate(message){
 }
 function askNotificationPermission(){
  if(!('Notification' in window)){toast('This browser does not support notifications');return}
- Notification.requestPermission().then(p=>{let s=document.getElementById('notifyStatus');if(s)s.textContent=p==='granted'?'Permission granted':p==='denied'?'Blocked — allow in site settings':'Not enabled';if(p==='granted'){toast('Notifications enabled');scheduleMorningReminder();startSmartNotifications()}else toast('Allow notifications in your browser site settings')}).catch(()=>toast('Could not request notification permission'));
+ Notification.requestPermission().then(p=>{let s=document.getElementById('notifyStatus');if(s)s.textContent=p==='granted'?'Permission granted':p==='denied'?'Blocked — allow in site settings':'Not enabled';if(p==='granted'){toast('Notifications enabled');scheduleMorningReminder();startSmartNotifications();setupFirebaseMessaging()}else toast('Allow notifications in your browser site settings')}).catch(()=>toast('Could not request notification permission'));
 }
 let reminderTimer=null;
 
