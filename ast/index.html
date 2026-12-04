@@ -12,7 +12,7 @@ main{max-width:900px;margin:25px auto;padding:0 18px 60px}.hero{text-align:cente
 .langrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 7px 3px;letter-spacing:1px;text-transform:uppercase}
 select,input,textarea{width:100%;background:#0b101b;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:13px;font:inherit;outline:none}select:focus,input:focus,textarea:focus{border-color:var(--gold)}
 textarea{min-height:115px;resize:vertical;font-size:17px}.inputtools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 17px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:11px;cursor:pointer;font-weight:600}.btn:hover{border-color:var(--gold)}.primary{background:linear-gradient(100deg,#e8c477,#b9873e);color:#17120a;border:0;padding:13px 22px}.actions{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.hint{font-size:12px;color:var(--muted)}
-.result{margin-top:18px;display:none}.result.show{display:block}.resulthead{display:flex;justify-content:space-between;align-items:center;gap:10px}.result h2{font-size:25px;margin:8px 0;color:var(--gold);overflow-wrap:anywhere}.phonetic{color:var(--cyan);font-size:14px}.section{border-top:1px solid var(--line);padding:15px 0}.section h3{margin:0 0 8px;font-size:12px;color:var(--gold);letter-spacing:1.4px;text-transform:uppercase}.section p{margin:5px 0;line-height:1.65;color:#d9deea}.tag{display:inline-block;border:1px solid #344057;background:#171e2e;border-radius:8px;padding:5px 8px;margin:4px 5px 0 0;color:#c9d4e8;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.notice{color:var(--muted);font-size:12px;line-height:1.5;margin-top:12px}.status{color:var(--cyan);font-size:12px;min-height:18px}.history{margin-top:20px}.history h3{color:var(--muted);font-size:12px;letter-spacing:1.5px}.history button{margin:4px}.footer{text-align:center;color:#68748b;font-size:11px;margin-top:28px}
+.result{margin-top:18px;display:none}.result.show{display:block}.resulthead{display:flex;justify-content:space-between;align-items:center;gap:10px}.result h2{font-size:25px;margin:8px 0;color:var(--gold);overflow-wrap:anywhere}.phonetic{color:var(--cyan);font-size:14px}.section{border-top:1px solid var(--line);padding:15px 0}.section h3{margin:0 0 8px;font-size:12px;color:var(--gold);letter-spacing:1.4px;text-transform:uppercase}.section p{margin:5px 0;line-height:1.65;color:#d9deea}.meaning-head{font-size:14px;color:var(--cyan);margin:14px 0 7px}.meaning-block{padding:9px 12px;margin:7px 0;background:#0b101b;border:1px solid #222c40;border-radius:12px}.meaning-block p{margin:5px 0}.translated-meaning{color:#e8c477!important}.example-line{color:#9ba9c0!important;font-size:13px}.tag{display:inline-block;border:1px solid #344057;background:#171e2e;border-radius:8px;padding:5px 8px;margin:4px 5px 0 0;color:#c9d4e8;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.notice{color:var(--muted);font-size:12px;line-height:1.5;margin-top:12px}.status{color:var(--cyan);font-size:12px;min-height:18px}.history{margin-top:20px}.history h3{color:var(--muted);font-size:12px;letter-spacing:1.5px}.history button{margin:4px}.footer{text-align:center;color:#68748b;font-size:11px;margin-top:28px}
 @media(max-width:600px){header{padding:17px}.pill{display:none}.langrow,.grid{grid-template-columns:1fr}.card{padding:14px}.hero{margin-top:15px}}
 </style>
 </head>
@@ -27,30 +27,56 @@ textarea{min-height:115px;resize:vertical;font-size:17px}.inputtools{display:fle
 </div>
 <div class="card result" id="result"><div class="resulthead"><span class="eyebrow">AST WORD REPORT</span><button class="btn" id="save">☆ Save word</button></div><h2 id="title"></h2><div class="phonetic" id="phonetic"></div>
 <div class="section"><h3>Simple meaning</h3><p id="simple"></p></div>
-<div class="section"><h3>Dictionary definition</h3><p id="definition"></p></div>
+<div class="section"><h3>Dictionary definition</h3><p id="definition"></p></div><div class="section"><h3>All meanings & easy explanation</h3><div id="allmeanings"></div></div>
 <div class="section"><h3>Translation</h3><p id="translation"></p></div>
 <div class="grid"><div class="section"><h3>Synonyms</h3><div id="synonyms"></div></div><div class="section"><h3>Antonyms</h3><div id="antonyms"></div></div></div>
-<div class="section"><h3>Examples</h3><p id="examples"></p></div><div class="section"><h3>NEET connection</h3><p id="neet"></p></div>
-<div class="notice">Meanings and translations are retrieved from public dictionary/translation services. Some uncommon or newly coined words may not have an available dictionary entry.</div></div>
+<div class="section"><h3>Examples & usage</h3><div id="examples"></div></div><div class="section"><h3>NEET connection</h3><p id="neet"></p></div>
+<div class="notice">AST now shows multiple dictionary senses and translates each available definition. Results use public dictionary and translation services; uncommon words, context-specific meanings and some language pairs may still need verification.</div></div>
 <div class="history"><h3>RECENT & SAVED WORDS</h3><div id="saved"></div></div>
 <div class="footer">AST • Learn words without language limits</div></main>
 <script>
 const $=id=>document.getElementById(id);let current="";
 const setStatus=t=>$("status").textContent=t;
 function chips(id,arr){$(id).innerHTML="";(arr||[]).slice(0,12).forEach(x=>{let s=document.createElement("span");s.className="tag";s.textContent=x;$(id).append(s)})}
-async function translate(text,lang){if(!text)return "Translation unavailable.";try{let u="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text.slice(0,450))+"&langpair=autodetect|"+lang;let r=await fetch(u);let j=await r.json();return j.responseData?.translatedText||"Translation unavailable."}catch(e){return "Translation service unavailable right now."}}
-async function lookup(){let q=$("word").value.trim();if(!q){setStatus("Pehle koi word ya sentence likho.");return}current=q;setStatus("Searching dictionary and translation…");$("result").classList.add("show");$("title").textContent=q;$("simple").textContent="Loading…";$("definition").textContent="Loading…";
-let entries=[],translationText="";try{let r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(q));if(r.ok)entries=await r.json()}catch(e){}
-translationText=await translate(q,$("target").value);
-let e=entries[0],meaning=e?.meanings?.[0],def=meaning?.definitions?.[0];
-$("phonetic").textContent=e?.phonetic||e?.phonetics?.find(p=>p.text)?.text||"";
-$("definition").textContent=def?.definition||"No English dictionary definition found. Translation is shown below if available.";
-$("simple").textContent=meaning?((meaning.partOfSpeech?meaning.partOfSpeech+": ":"")+def.definition):"Dictionary entry not found. Try another spelling or use the translation below.";
-$("translation").textContent=translationText;
-chips("synonyms",def?.synonyms||meaning?.synonyms||[]);chips("antonyms",def?.antonyms||meaning?.antonyms||[]);
-$("examples").textContent=def?.example||"Example: "+q+" — add this word to a sentence of your own to remember it.";
-$("neet").textContent=/cell|gene|osmosis|mitosis|meiosis|enzyme|atom|mole|bond|force|energy|current|resistance|velocity|acceleration|photosynthesis|respiration|evolution|equilibrium|acid|base/i.test(q)?"NEET term detected: connect this word with its chapter, definition and NCERT context.":"No direct NEET keyword match. If this is a Biology, Physics or Chemistry term, check its NCERT context.";
-setStatus(entries.length?"Dictionary result ready.":"No dictionary entry found; translation result ready.");saveRecent(q)}
+async function translate(text,lang){if(!text)return "";try{let u="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text.slice(0,450))+"&langpair=autodetect|"+lang;let r=await fetch(u);let j=await r.json();return j.responseData?.translatedText||""}catch(e){return ""}}
+function addText(parent,tag,txt,cls){let n=document.createElement(tag);if(cls)n.className=cls;n.textContent=txt;parent.append(n);return n}
+async function lookup(){
+ let q=$("word").value.trim();if(!q){setStatus("Pehle koi word ya sentence likho.");return}
+ current=q;setStatus("Finding word, meanings and translations…");$("result").classList.add("show");
+ $("title").textContent=q;$("simple").textContent="Loading detailed explanation…";$("definition").textContent="";$("allmeanings").innerHTML="";$("examples").innerHTML="";
+ let english=q,entries=[];
+ // First convert foreign-language input into English, then look up its English dictionary entry.
+ if(!/^[\\x00-\\x7F]*$/.test(q)){let en=await translate(q,"en");if(en)english=en}
+ try{let r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(english));if(r.ok)entries=await r.json()}catch(e){}
+ let e=entries[0],meanings=e?.meanings||[],first=meanings[0],firstDef=first?.definitions?.[0];
+ $("phonetic").textContent=e?.phonetic||e?.phonetics?.find(p=>p.text)?.text||"";
+ $("definition").textContent=firstDef?.definition||"Dictionary definition not found for this spelling.";
+ let explainLang=$("explain").value,targetLang=$("target").value;
+ if(firstDef?.definition){let easy=await translate(firstDef.definition,explainLang);$("simple").textContent=(explainLang==="hi"?"Easy Hinglish/Hindi: ":"Simple explanation: ")+(easy||firstDef.definition)}
+ else {$("simple").textContent="Is word ka reliable dictionary meaning nahi mila. Spelling check karo ya phrase ko shorter karke search karo."}
+ $("translation").textContent=await translate(q,targetLang)||"Translation unavailable right now.";
+ // Show every available sense instead of only the first one.
+ for(let i=0;i<meanings.length;i++){
+   let m=meanings[i];addText($("allmeanings"),"h4",(i+1)+". "+(m.partOfSpeech||"Meaning"),"meaning-head");
+   for(let j=0;j<(m.definitions||[]).length;j++){
+     let d=m.definitions[j];let block=document.createElement("div");block.className="meaning-block";
+     addText(block,"p",d.definition||"");
+     let translated=await translate(d.definition||"",explainLang);
+     if(translated)addText(block,"p",(explainLang==="hi"?"Hinglish/Hindi: ":"Easy meaning: ")+translated,"translated-meaning");
+     if(d.example)addText(block,"p","Example: "+d.example,"example-line");
+     $("allmeanings").append(block);
+   }
+ }
+ let syn=[...new Set(meanings.flatMap(m=>[...(m.synonyms||[]),...(m.definitions||[]).flatMap(d=>d.synonyms||[])]))];
+ let ant=[...new Set(meanings.flatMap(m=>[...(m.antonyms||[]),...(m.definitions||[]).flatMap(d=>d.antonyms||[])]))];
+ chips("synonyms",syn);chips("antonyms",ant);
+ let exs=meanings.flatMap(m=>(m.definitions||[]).filter(d=>d.example).map(d=>d.example)).slice(0,5);
+ exs.forEach((x,i)=>addText($("examples"),"p",(i+1)+". "+x));
+ if(!exs.length)addText($("examples"),"p","No verified example sentence was supplied by the dictionary. Try using the word in your own sentence.");
+ $("neet").textContent=/cell|gene|osmosis|mitosis|meiosis|enzyme|atom|mole|bond|force|energy|current|resistance|velocity|acceleration|photosynthesis|respiration|evolution|equilibrium|acid|base|diffusion|osmosis|oxidation|reduction/i.test(english)?"Possible NEET terminology: AST has matched a science keyword. Use the exact NCERT chapter context too; a general dictionary meaning may differ from its scientific definition.":"No direct NEET keyword match. For scientific terms, include the chapter name or subject in your search for better context.";
+ setStatus(meanings.length?"Detailed dictionary meanings loaded.":"No English dictionary match found; translation may still be available.");
+ saveRecent(q)
+}
 function getSaved(){try{return JSON.parse(localStorage.getItem("astWords")||"[]")}catch(e){return []}}
 function saveRecent(q){let a=getSaved().filter(x=>x!==q);a.unshift(q);localStorage.setItem("astWords",JSON.stringify(a.slice(0,15)));renderSaved()}
 function renderSaved(){let a=getSaved();$("saved").innerHTML="";a.forEach(w=>{let b=document.createElement("button");b.className="btn";b.textContent=w;b.onclick=()=>{$("word").value=w;lookup()};$("saved").append(b)})}
