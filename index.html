@@ -444,30 +444,47 @@ const SEERU_FIREBASE_CONFIG={
 };
 const SEERU_FCM_VAPID_KEY='BKnxYKAog5nxpfqnTydMLkdPux1jTmDQogbKynJkqgeKGCELEt0I78Mw9_iYtA2g3oqpj9eOfhEgNLSMaPdhPIQ';
 let seeruFirebaseMessaging=null;
-try{
- if(window.firebase&&!firebase.apps.length)firebase.initializeApp(SEERU_FIREBASE_CONFIG);
- if(window.firebase&&firebase.messaging.isSupported())seeruFirebaseMessaging=firebase.messaging();
-}catch(e){console.warn('SEERU Firebase Messaging initialization:',e)}
+let seeruFirebaseMessagingReady=(async()=>{
+ try{
+  if(!window.firebase)throw new Error('Firebase SDK did not load');
+  if(!firebase.apps.length)firebase.initializeApp(SEERU_FIREBASE_CONFIG);
+  const supported=await firebase.messaging.isSupported();
+  if(!supported)return false;
+  seeruFirebaseMessaging=firebase.messaging();
+  seeruFirebaseMessaging.onMessage(async payload=>{
+   const title=payload.notification?.title||'SEERU';
+   const body=payload.notification?.body||'You have a new study update.';
+   try{
+    const reg=await navigator.serviceWorker.ready;
+    await reg.showNotification(title,{body,icon:'./SEERU_GitHub_Pages_Upload/icons/icon-192.png',data:payload.data||{}});
+   }catch(e){toast(title+' · '+body)}
+  });
+  return true;
+ }catch(e){
+  console.warn('SEERU Firebase Messaging initialization:',e);
+  return false;
+ }
+})();
 async function setupFirebaseMessaging(){
- if(!seeruFirebaseMessaging)return toast('Firebase Messaging is not supported in this browser.');
- if(SEERU_FCM_VAPID_KEY==='ADD_PUBLIC_VAPID_KEY_HERE')return toast('Firebase connected. Next, add the Web Push public VAPID key.');
+ const supported=await seeruFirebaseMessagingReady;
+ if(!supported||!seeruFirebaseMessaging){
+  toast('Browser notifications are allowed, but Firebase push is not supported or did not initialize.');
+  return {ok:false,reason:'Firebase Messaging unavailable'};
+ }
  try{
   const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-  if(permission!=='granted')return toast('Allow notifications to enable SEERU push alerts.');
+  if(permission!=='granted')return {ok:false,reason:'Notification permission not granted'};
   const registration=await navigator.serviceWorker.ready;
   const token=await seeruFirebaseMessaging.getToken({vapidKey:SEERU_FCM_VAPID_KEY,serviceWorkerRegistration:registration});
   if(!token)throw new Error('No FCM registration token returned');
   localStorage.setItem('seeru_fcm_registration_token',token);
   toast('SEERU push registration successful on this device.');
-  return token;
- }catch(e){console.error('SEERU FCM registration failed:',e);toast('Push setup failed: '+(e.message||'check Firebase settings'));return null}
-}
-if(seeruFirebaseMessaging){
- seeruFirebaseMessaging.onMessage(async payload=>{
-  const title=payload.notification?.title||'SEERU';
-  const body=payload.notification?.body||'You have a new study update.';
-  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,icon:'./SEERU_GitHub_Pages_Upload/icons/icon-192.png',data:payload.data||{}})}catch(e){toast(title+' · '+body)}
- });
+  return {ok:true,token};
+ }catch(e){
+  console.error('SEERU FCM registration failed:',e);
+  toast('Push setup failed: '+(e.message||'check Firebase settings'));
+  return {ok:false,reason:e.message||'FCM registration failed'};
+ }
 }
 
 const seed={
@@ -521,9 +538,47 @@ function celebrate(message){
  for(let i=0;i<65;i++){let bit=document.createElement('i');bit.className='confetti';bit.style.left=Math.random()*100+'%';bit.style.background=colors[i%colors.length];bit.style.animationDelay=Math.random()*.45+'s';bit.style.transform='rotate('+Math.random()*180+'deg)';layer.appendChild(bit)}
  setTimeout(()=>{banner.remove();layer.remove()},2300);
 }
-function askNotificationPermission(){
- if(!('Notification' in window)){toast('This browser does not support notifications');return}
- Notification.requestPermission().then(p=>{let statusText=p==='granted'?'Permission granted':p==='denied'?'Blocked — allow in site settings':'Not enabled';['notifyStatus','homeNotifyStatus','globalNotifyStatus'].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=statusText});if(p==='granted'){toast('Notifications enabled');scheduleMorningReminder();startSmartNotifications();setupFirebaseMessaging()}else toast('Allow notifications in your browser site settings')}).catch(()=>toast('Could not request notification permission'));
+async function askNotificationPermission(){
+ const setStatus=message=>['notifyStatus','homeNotifyStatus','globalNotifyStatus'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=message});
+ if(!('Notification' in window)){setStatus('Notifications are not supported in this browser');toast('This browser does not support notifications');return}
+ try{
+  let permission=Notification.permission;
+  if(permission==='default')permission=await Notification.requestPermission();
+  updateGlobalNotificationBanner();
+  if(permission!=='granted'){
+   const message=permission==='denied'?'Blocked — allow notifications for this site in browser settings':'Permission not granted';
+   setStatus(message);
+   toast(permission==='denied'?'Notifications are blocked for this site. Open browser site settings and allow Notifications.':'Notification permission was not granted.');
+   return;
+  }
+  scheduleMorningReminder();
+  startSmartNotifications();
+  setStatus('Permission allowed · sending a test alert…');
+  try{
+   if(!('serviceWorker' in navigator))throw new Error('Service workers are unavailable in this browser');
+   const registration=await navigator.serviceWorker.ready;
+   await registration.showNotification('SEERU notifications are working', {
+    body:'Test alert received. Browser notifications are enabled on this device.',
+    icon:'./SEERU_GitHub_Pages_Upload/icons/icon-192.png',
+    tag:'seeru-notification-test',
+    renotify:true
+   });
+   setStatus('Permission allowed · test alert sent');
+   toast('SEERU test notification sent. Check your notification centre.');
+  }catch(testError){
+   console.error('SEERU test notification failed:',testError);
+   setStatus('Permission allowed · test alert failed');
+   toast('Permission is allowed, but test alert failed: '+(testError.message||'check browser settings'));
+  }
+  const result=await setupFirebaseMessaging();
+  if(result&&result.ok)setStatus('Notifications ready · push token saved on this device');
+ }catch(error){
+  console.error('SEERU notification setup failed:',error);
+  setStatus('Setup failed · '+(error.message||'unknown error'));
+  toast('Notification setup failed: '+(error.message||'unknown error'));
+ }finally{
+  updateGlobalNotificationBanner();
+ }
 }
 let reminderTimer=null;
 
@@ -649,9 +704,10 @@ function updateGlobalNotificationBanner(){
  const status=document.getElementById('globalNotifyStatus'),button=document.getElementById('globalEnableNotifications');
  if(!status||!button)return;
  const supported='Notification' in window;
- status.textContent=!supported?'Notifications unsupported':Notification.permission==='granted'?'Permission granted on this browser':Notification.permission==='denied'?'Blocked — allow this site in browser settings':'Not enabled yet';
- button.textContent=Notification.permission==='granted'?'Notifications Enabled':'Enable Notifications';
- button.disabled=!supported||Notification.permission==='granted';
+ const permission=supported?Notification.permission:'unsupported';
+ status.textContent=permission==='unsupported'?'Notifications unsupported':permission==='granted'?'Permission allowed · tap to test and sync':permission==='denied'?'Blocked · allow this site in browser settings':'Not enabled yet';
+ button.textContent=permission==='granted'?'Test & Sync Notifications':permission==='denied'?'Notifications Blocked · View Help':'Enable Notifications';
+ button.disabled=!supported;
 }
 function render(page='dashboard'){
  syncStudyPartnerDailyTasks();
