@@ -474,11 +474,98 @@ async function setupFirebaseMessaging(){
   if(!token)throw new Error('No FCM registration token returned');
   localStorage.setItem('seeru_fcm_registration_token',token);
   toast('SEERU push registration successful on this device.');
+  await syncCloudflarePush(false);
   return {ok:true,token};
  }catch(e){
   console.error('SEERU FCM registration failed:',e);
   toast('Push setup failed: '+(e.message||'check Firebase settings'));
   return {ok:false,reason:e.message||'FCM registration failed'};
+ }
+}
+
+
+const SEERU_CLOUDFLARE_CONFIG_KEY='seeru_cloudflare_push_config_v1';
+let pushSyncTimer=null;
+function getCloudflarePushConfig(){
+ try{return JSON.parse(localStorage.getItem(SEERU_CLOUDFLARE_CONFIG_KEY)||'null')||{url:'',key:''}}
+ catch(e){return {url:'',key:''}}
+}
+function buildCloudflareReminders(){
+ const reminders=[],now=Date.now();
+ const asTimestamp=(date,time)=>{
+  const d=String(date||'').split('-').map(Number),t=String(time||'').match(/^([0-9]{1,2}):([0-9]{2})$/);
+  if(d.length!==3||!t)return null;
+  const h=Number(t[1]),m=Number(t[2]);
+  if(d[0]<2020||d[1]<1||d[1]>12||d[2]<1||d[2]>31||h>23||m>59)return null;
+  const value=new Date(d[0],d[1]-1,d[2],h,m,0,0).getTime();
+  return Number.isFinite(value)?value:null;
+ };
+ data.tasks.filter(t=>!t.done&&t.date).forEach(t=>{
+  let start=t.startTime;
+  if(!start&&t.coachTime)start=String(t.coachTime).split(/[–-]/)[0].trim();
+  const at=asTimestamp(t.date,start);
+  if(at===null||at<now-60_000||at>now+90*86400000)return;
+  reminders.push({id:'task-'+String(t.id)+'-'+t.date,title:'✦ SEERU · Study session',body:(t.subject?t.subject+' · ':'')+String(t.name||'Your study task')+' is scheduled now.',at});
+ });
+ const reminderTime=data.settings?.reminderTime||'06:30';
+ const dueRevisions=data.revisions.filter(r=>!r.done&&r.date);
+ const revisionDates=[...new Set(dueRevisions.map(r=>r.date))];
+ revisionDates.forEach(date=>{
+  const at=asTimestamp(date,reminderTime);
+  if(at===null||at<now-60_000||at>now+90*86400000)return;
+  const list=dueRevisions.filter(r=>r.date===date);
+  if(!list.length)return;
+  reminders.push({id:'revision-'+date,title:'↻ SEERU · Revision due',body:list.length+' revision(s) waiting. Start with: '+String(list[0].topic||'your revision list'),at});
+ });
+ const unique=new Map();
+ reminders.forEach(r=>unique.set(r.id,r));
+ return [...unique.values()].sort((a,b)=>a.at-b.at).slice(0,300);
+}
+async function cloudflarePushRequest(path,method='GET',body=null){
+ const cfg=getCloudflarePushConfig();
+ if(!cfg.url||!cfg.key)throw new Error('Add your Cloudflare Worker URL and API token in Notification settings first.');
+ let url=cfg.url.trim();while(url.endsWith('/'))url=url.slice(0,-1);
+ const response=await fetch(url+path,{
+  method,
+  headers:{'Authorization':'Bearer '+cfg.key,...(body?{'Content-Type':'application/json'}:{})},
+  ...(body?{body:JSON.stringify(body)}:{})
+ });
+ const result=await response.json().catch(()=>({ok:false,error:'Worker returned an unreadable response'}));
+ if(!response.ok||!result.ok)throw new Error(result.error||('Worker request failed ('+response.status+')'));
+ return result;
+}
+async function syncCloudflarePush(showToast=true){
+ const cfg=getCloudflarePushConfig(),token=localStorage.getItem('seeru_fcm_registration_token');
+ if(!cfg.url||!cfg.key||!token)return {ok:false,skipped:true};
+ try{
+  const result=await cloudflarePushRequest('/api/sync','POST',{token,reminders:buildCloudflareReminders()});
+  const status=document.getElementById('cloudPushStatus');
+  if(status)status.textContent='Connected · '+result.synced+' reminders synced';
+  if(showToast)toast('Cloud push synced · '+result.synced+' reminders');
+  return {ok:true,...result};
+ }catch(error){
+  const status=document.getElementById('cloudPushStatus');
+  if(status)status.textContent='Sync error · '+error.message;
+  if(showToast)toast('Cloud push sync failed: '+error.message);
+  console.error('SEERU Cloudflare push sync:',error);
+  return {ok:false,error:error.message};
+ }
+}
+function queueCloudflarePushSync(){
+ if(!localStorage.getItem(SEERU_CLOUDFLARE_CONFIG_KEY)||!localStorage.getItem('seeru_fcm_registration_token'))return;
+ if(pushSyncTimer)clearTimeout(pushSyncTimer);
+ pushSyncTimer=setTimeout(()=>syncCloudflarePush(false),1800);
+}
+async function testCloudflarePush(){
+ try{
+  const result=await cloudflarePushRequest('/api/test','POST',{});
+  const status=document.getElementById('cloudPushStatus');
+  if(status)status.textContent='Connected · test push sent';
+  toast(result.message||'Cloud push test sent');
+ }catch(error){
+  const status=document.getElementById('cloudPushStatus');
+  if(status)status.textContent='Test failed · '+error.message;
+  toast('Cloud push test failed: '+error.message);
  }
 }
 
@@ -500,7 +587,7 @@ data.chapters.forEach(c=>{
  if(!c.mastery||c.mastery==='Not started')c.mastery='Exercise';
  else if(c.mastery==='Tested'||c.mastery==='Raced')c.mastery='Race';
 });
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));queueCloudflarePushSync()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
 function pct(a,b){return b?Math.round(a/b*100):0}
@@ -774,9 +861,20 @@ const pages={
  roadmap(){return `<div class="card"><div class="sectionhead"><h2>Your five-month roadmap</h2><span class="pill">Editable</span></div><p class="muted small">Use this as a direction. Adjust goals to your coaching schedule, test results and remaining syllabus.</p>${data.roadmap.map((m,i)=>`<div class="card" style="background:#100d1b;margin:10px 0"><div class="row between"><b>${esc(m.name)}</b><span class="pill">Phase ${i+1}</span></div><textarea rows="2" data-roadmap="${i}" style="margin-top:8px">${esc(m.goal)}</textarea></div>`).join('')}<button id="saveRoadmap">Save roadmap</button></div>`},
  analytics(){let bySubject=['Physics','Chemistry','Biology'].map(s=>{let x=subjectStats(s);return `<div style="margin:12px 0"><div class="row between"><b>${s}</b><span class="muted small">${x.p}% · ${x.n}/${x.total}</span></div>${progress(x.n,x.total)}</div>`}).join('');let avg=data.tests.length?Math.round(data.tests.reduce((a,t)=>a+t.score,0)/data.tests.length):0;return `<div class="grid"><div class="card"><div class="muted small">CHAPTER COMPLETION</div><div class="stat">${pct(data.chapters.filter(c=>c.status==='Complete').length,data.chapters.length)}%</div></div><div class="card"><div class="muted small">TEST AVERAGE</div><div class="stat">${avg}</div></div><div class="card"><div class="muted small">REVISION COMPLETED</div><div class="stat">${data.revisions.filter(r=>r.done).length}/${data.revisions.length}</div></div><div class="card"><div class="muted small">MISTAKE LOG</div><div class="stat">${data.mistakes.length}</div></div></div><div class="grid2"><div class="card"><h2 style="font-size:17px">Subject progress</h2>${bySubject}</div><div class="card"><h2 style="font-size:17px">Test score trend</h2>${data.tests.length?data.tests.map(t=>`<div style="margin:10px 0"><div class="row between"><span class="small">${esc(t.name)}</span><b>${t.score}</b></div>${progress(Math.max(0,t.score),t.max)}</div>`).join(''):'<div class="empty">Add test results to see your trend.</div>'}</div></div><div class="card"><div class="sectionhead"><h2>Performance intelligence · Mistake patterns</h2><span class="pill">AUTO ANALYSIS</span></div><div class="grid2"><div><div class="muted small">MISTAKES BY SUBJECT</div>${['Physics','Chemistry','Biology'].map(sub=>{const n=data.mistakes.filter(m=>m.subject===sub).length;return '<div style="margin:10px 0"><div class="row between"><b>'+sub+'</b><span class="muted small">'+n+'</span></div>'+progress(n,Math.max(1,data.mistakes.length))+'</div>'}).join('')}</div><div><div class="muted small">REPEATED ERROR TYPES</div>${(()=>{const counts={};data.mistakes.forEach(m=>counts[m.type]=(counts[m.type]||0)+1);const rows=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);return rows.length?rows.map(([k,n])=>'<div class="item" style="margin:7px 0"><main><strong>'+esc(k)+'</strong></main><span class="pill warn">'+n+'</span></div>').join(''):'<div class="empty">Log mistakes to reveal patterns.</div>'})()}</div></div><p class="footerhint">Use these patterns to decide what to practise next. Counts are based on mistakes you record, not guessed from test totals.</p></div><div class="card notifybox" id="globalNotifyBanner" style="border:1px solid rgba(214,180,95,.55);background:linear-gradient(120deg,rgba(214,180,95,.12),#111410)">
 <div class="sectionhead"><h2>🔔 Notification settings</h2><span class="pill">DEVICE</span></div>
-<p class="muted small">Manage browser permission and re-test notification delivery on this device. This panel lives here instead of taking space on Home.</p>
-<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="globalEnableNotifications" onclick="askNotificationPermission()">Enable Notifications</button><span class="muted small" id="globalNotifyStatus">Checking permission…</span></div>
-<p class="footerhint">Browser test alerts work. Scheduled alerts while the app is closed still need a deployed secure push backend.</p>
+<p class="muted small">Browser permission and test alert.</p>
+<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="globalEnableNotifications" onclick="askNotificationPermission()">Enable / Test Notifications</button><span class="muted small" id="globalNotifyStatus">Checking permission…</span></div>
+</div>
+<div class="card" style="border:1px solid rgba(214,180,95,.45)">
+<div class="sectionhead"><h2>☁️ Free background reminders</h2><span class="pill good">FREE TIER</span></div>
+<p class="muted small">Connect your private Cloudflare Worker once. SEERU will sync timed tasks and due revisions automatically whenever you change them.</p>
+<label class="small" for="cloudPushUrl">Cloudflare Worker URL</label>
+<input id="cloudPushUrl" type="url" placeholder="https://seeru-push.your-subdomain.workers.dev" style="width:100%;margin:6px 0 12px">
+<label class="small" for="cloudPushKey">Private API token (same value as SEERU_API_TOKEN)</label>
+<input id="cloudPushKey" type="password" autocomplete="off" placeholder="Paste your private API token" style="width:100%;margin:6px 0 12px">
+<div class="actions"><button id="saveCloudPushConfig">Save & Sync</button><button class="secondary" id="syncCloudPushNow">Sync reminders</button><button class="secondary" id="testCloudPush">Send test push</button></div>
+<p class="footerhint" id="cloudPushStatus">Not connected. Deploy the free Worker and add its URL and API token here.</p>
+<p class="footerhint">Your API token stays in this browser's local storage. Never put the Firebase service-account JSON in this app or in the public GitHub repository.</p>
+<p class="footerhint">Worker setup guide: <a href="https://github.com/ankitseervi734-wq/seeru-neet-command-center/blob/main/CLOUDFLARE_PUSH_SETUP.md" target="_blank" rel="noopener">Open setup instructions</a>.</p>
 </div><div class="card"><div class="sectionhead"><h2>Backup & restore</h2><span class="pill good">Local-first</span></div><p class="muted small">Your data is saved in this browser on this device. Export a JSON backup to keep a copy or move it to another device.</p><div class="actions"><label class="secondary" style="padding:10px 13px;border-radius:10px;cursor:pointer;font-weight:700">↑ Import backup<input id="importFile" type="file" accept=".json,application/json" style="display:none"></label><button class="danger" id="resetData">Reset all data</button></div><p class="footerhint">Export backup is available from Home → Quick actions.</p><p class="footerhint">Tip: export after major updates. Clearing browser data may remove this device's saved copy.</p></div>`}
 };
 function chapterList(filter){let arr=data.chapters.filter(c=>filter==='All'||c.subject===filter);return `<div class="card chapter-card"><div class="list">${arr.map(c=>`<div class="chapter-entry"><div class="item chapter-item"><main class="chapter-info"><strong>${esc(c.name)}</strong><small>${c.subject} · ${c.tasks.length} tasks</small></main><div class="chapter-controls"><select data-status="${c.id}" aria-label="${esc(c.name)} chapter status"><option ${c.status==='Not started'?'selected':''}>Not started</option><option ${c.status==='Started'?'selected':''}>Started</option><option ${c.status==='Paused'?'selected':''}>Paused</option><option ${c.status==='Complete'?'selected':''}>Complete</option></select><select data-strength="${c.id}" aria-label="${esc(c.name)} strength"><option ${c.strength==='Weak'?'selected':''}>Weak</option><option ${c.strength==='Average'?'selected':''}>Average</option><option ${c.strength==='Strong'?'selected':''}>Strong</option></select><select data-mastery="${c.id}" aria-label="${esc(c.name)} practice level"><option ${c.mastery==='Exercise'?'selected':''}>Exercise</option><option ${c.mastery==='Race'?'selected':''}>Race</option><option ${c.mastery==='Ultra Tested'?'selected':''}>Ultra Tested</option></select></div><div class="chapter-actions"><button class="secondary" data-chaptertask="${c.id}">Tasks</button><button class="danger" data-delchapter="${c.id}" aria-label="Delete ${esc(c.name)}">×</button></div></div>${c.tasks.length?`<div class="muted small chapter-task-preview">${c.tasks.map(t=>`${t.done?'✓':'○'} ${esc(t.name)}`).join(' · ')}</div>`:''}</div>`).join('')}</div></div>`}
@@ -867,7 +965,35 @@ function wire(page){
  if(page==='mistakes'){$('addMistake').onclick=()=>{let topic=$('mistakeTopic').value.trim();if(!topic)return toast('Enter the question or topic');const m={id:Date.now(),topic,subject:$('mistakeSubject').value,type:$('mistakeType').value,lesson:$('mistakeLesson').value.trim(),date:today()};data.mistakes.push(m);createMistakeRevision(m);save();render(page);toast('Mistake saved · 1 / 3 / 7-day reviews added')};document.querySelectorAll('[data-delm]').forEach(x=>x.onclick=()=>{data.mistakes=data.mistakes.filter(m=>m.id!=x.dataset.delm);save();render(page)})}
  if(page==='habits'){$('addHabit').onclick=()=>{let n=$('habitName').value.trim();if(!n)return;data.habits.push({id:Date.now(),name:n});save();render(page)};document.querySelectorAll('[data-habit]').forEach(x=>x.onchange=()=>{data.habitLogs[today()]??={};data.habitLogs[today()][x.dataset.habit]=x.checked;save();if(x.checked)celebrate('Habit completed!');render(page)});document.querySelectorAll('[data-delhabit]').forEach(x=>x.onclick=()=>{data.habits=data.habits.filter(h=>h.id!=x.dataset.delhabit);save();render(page)})}
  if(page==='roadmap'){$('saveRoadmap').onclick=()=>{document.querySelectorAll('[data-roadmap]').forEach(x=>data.roadmap[+x.dataset.roadmap].goal=x.value);save();toast('Roadmap saved')}}
- if(page==='analytics'){$('importFile').onchange=importBackup;$('resetData').onclick=()=>{if(confirm('This will erase all app data in this browser. Export a backup first. Continue?')){data=structuredClone(seed);save();render('dashboard');scheduleMorningReminder();startSmartNotifications();startSmartNotifications();startSmartNotifications();toast('Data reset')}}}
+ if(page==='analytics'){
+  $('importFile').onchange=importBackup;
+  $('resetData').onclick=()=>{if(confirm('This will erase all app data in this browser. Export a backup first. Continue?')){data=structuredClone(seed);save();render('dashboard');scheduleMorningReminder();if(localStorage.getItem(SEERU_CLOUDFLARE_CONFIG_KEY)&&localStorage.getItem('seeru_fcm_registration_token'))queueCloudflarePushSync();startSmartNotifications();toast('Data reset')}};
+  const cfg=getCloudflarePushConfig();
+  $('cloudPushUrl').value=cfg.url||'';
+  $('cloudPushKey').value=cfg.key||'';
+  if(cfg.url&&cfg.key&&localStorage.getItem('seeru_fcm_registration_token'))syncCloudflarePush(false);
+  $('saveCloudPushConfig').onclick=async()=>{
+   const url=$('cloudPushUrl').value.trim().replace(/\/+$/,'');
+   const key=$('cloudPushKey').value.trim();
+   try{const parsed=new URL(url);if(parsed.protocol!=='https:')throw new Error('Worker URL must use HTTPS');}
+   catch(e){toast('Enter a valid HTTPS Cloudflare Worker URL');return}
+   if(key.length<32){toast('API token should be at least 32 characters');return}
+   localStorage.setItem(SEERU_CLOUDFLARE_CONFIG_KEY,JSON.stringify({url,key}));
+   $('cloudPushStatus').textContent='Saved · checking worker…';
+   try{
+    await cloudflarePushRequest('/api/status');
+    const result=await syncCloudflarePush(false);
+    if(!result.ok&&!result.skipped)throw new Error(result.error||'Could not sync reminders');
+    if(result.skipped){$('cloudPushStatus').textContent='Worker connected · enable notifications to register this device';toast('Worker connected. Enable notifications to finish device registration.')}
+    else toast('Cloud push connected and reminders synced');
+   }catch(e){$('cloudPushStatus').textContent='Connection error · '+e.message;toast('Worker connection failed: '+e.message)}
+  };
+  $('syncCloudPushNow').onclick=async()=>{
+   if(!localStorage.getItem('seeru_fcm_registration_token')){toast('First enable notifications to register this device');return}
+   await syncCloudflarePush(true);
+  };
+  $('testCloudPush').onclick=testCloudflarePush;
+ }
 }
 function exportBackup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='neet-command-center-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup exported')}
 function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.chapters||!d.tasks||!d.tests)throw Error();data=d;save();render('analytics');toast('Backup restored')}catch(err){toast('Invalid backup file')}};r.readAsText(f)}
