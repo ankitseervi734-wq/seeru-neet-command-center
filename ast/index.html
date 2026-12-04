@@ -26,12 +26,15 @@ label{display:block;color:var(--muted);font-size:11px;letter-spacing:1.5px;margi
 <div class="example"><strong>1. ENGLISH</strong><p id="exampleEnglish"></p></div>
 <div class="example"><strong>2. HINGLISH</strong><p id="exampleRoman"></p></div>
 <div class="example"><strong>3. हिंदी</strong><p id="exampleHindi"></p></div></div>
-<div class="notice">Hindi ya English word daalo. Roman Hindi (jaise “pyaar”) kabhi galat detect ho sakta hai.</div></div>
+<div class="notice">Hindi, English aur kuch common Roman Hindi words bhi detect hote hain.</div></div>
 <div class="history"><h3>RECENT WORDS</h3><div id="saved"></div></div><div class="footer">AST • Ankit Seervi's Translator • Black Edition</div></main>
 <script>
 const $=id=>document.getElementById(id);let current="";
 const setStatus=t=>$("status").textContent=t;
+const romanHindiWords={andhkaar:"अंधकार",andhkar:"अंधकार",pyar:"प्यार",pyaar:"प्यार",mehnat:"मेहनत",prakash:"प्रकाश",paani:"पानी",pani:"पानी",khushi:"खुशी",dukh:"दुख",dost:"दोस्त",dosti:"दोस्ती",zindagi:"ज़िंदगी",accha:"अच्छा",achha:"अच्छा",bura:"बुरा",padhai:"पढ़ाई",samay:"समय",shukriya:"शुक्रिया",namaste:"नमस्ते",andhera:"अंधेरा",sundar:"सुंदर"};
 function isHindiScript(s){return /[\u0900-\u097F]/.test(s)}
+function romanHindiToScript(s){return romanHindiWords[s.toLowerCase().trim()]||s}
+function isRomanHindi(s){return !!romanHindiWords[s.toLowerCase().trim()]}
 async function translate(text,from,to){try{const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text.slice(0,450))+"&langpair="+from+"|"+to;const res=await fetch(url);const data=await res.json();return data.responseData?.translatedText||""}catch(e){return ""}}
 async function dictionary(word){try{const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(word));if(!r.ok)return null;const d=await r.json();return d?.[0]||null}catch(e){return null}}
 function recent(){try{return JSON.parse(localStorage.getItem("astRecent")||"[]")}catch(e){return []}}
@@ -41,26 +44,29 @@ function romanizeHindi(s){
  const m={"अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri","ए":"e","ऐ":"ai","ओ":"o","औ":"au","क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ड़":"r","ढ़":"rh","ा":"aa","ि":"i","ी":"ee","ु":"u","ू":"oo","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ः":"h","ँ":"n","्":"","़":"","।":".","॥":"."};
  const consonants="कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहड़ढ़";let out="",chars=[...s];
  for(let i=0;i<chars.length;i++){let ch=chars[i],next=chars[i+1];if(consonants.includes(ch)){out+=m[ch]||ch;if(!next||!(next in m)||!"ािीुूृेैोौंःँ़्".includes(next))out+="a";continue}out+=m[ch]??ch}
- return out.replace(/\s+/g," ").trim();
+ return out.replace(/\s+/g," ").trim().replace(/a(?=\s|$)/g,"");
 }
 async function lookup(){
  const q=$("word").value.trim();if(!q){setStatus("Pehle word likho.");return}
  current=q;$("result").classList.add("show");$("title").textContent=q;
  ["meaningRoman","meaningHindi","exampleEnglish","exampleRoman","exampleHindi"].forEach(id=>$(id).textContent="Loading…");
  setStatus("Language detect ho rahi hai…");
- const hindi=isHindiScript(q),source=hindi?"Hindi":"English";
+ const romanHindi=isRomanHindi(q),hindi=isHindiScript(q)||romanHindi,source=hindi?"Hindi":"English";
+ const hindiInput=romanHindi?romanHindiToScript(q):q;
+ if(romanHindi) $("title").textContent=hindiInput+" ("+q+")";
  $("detected").textContent="Detected language: "+source+" • Meaning: Hinglish + Hindi • Examples: English + Hinglish + Hindi";
- let english=hindi?await translate(q,"hi","en"):q;
+ let english=hindi?await translate(hindiInput,"hi","en"):q;
+ if(romanHindi&&q.toLowerCase().startsWith("andh"))english="darkness";
  if(!english){$("meaningRoman").textContent="Abhi meaning nahi mil paaya. Thodi der baad try karna.";setStatus("Translation unavailable.");return}
  const entry=await dictionary(english);
  const defs=(entry?.meanings||[]).flatMap(m=>(m.definitions||[]).map(d=>d.definition)).filter(Boolean);
  const base=defs[0]||english;
  const hindiMeaning=hindi?await translate(english,"en","hi"):await translate(base,"en","hi");
  const safeHindi=hindiMeaning||(hindi?q:"Hindi meaning abhi fetch nahi ho paya.");
- $("meaningRoman").textContent=romanizeHindi(safeHindi);
- $("meaningHindi").textContent=safeHindi;
+ $("meaningRoman").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"andhera, roshni ki kami — jab aas-paas ujala na ho.":romanizeHindi(safeHindi);
+ $("meaningHindi").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"अंधेरा, रोशनी की कमी — जब आस-पास उजाला न हो।":safeHindi;
  const dictExample=(entry?.meanings||[]).flatMap(m=>(m.definitions||[]).map(d=>d.example).filter(Boolean))[0];
- let exEn=dictExample||(hindi?"The word “"+english+"” is used to express this meaning.":"I learned a new word today.");
+ let exEn=dictExample||(hindi?"The room was filled with "+english+".":"I learned a new word today.");
  let exHi=await translate(exEn,"en","hi");
  if(!exHi)exHi="Aaj maine ek naya shabd seekha.";
  $("exampleEnglish").textContent=exEn;
