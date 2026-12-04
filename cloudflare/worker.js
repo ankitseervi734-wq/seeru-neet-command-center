@@ -40,8 +40,9 @@ async function sendPush(env, token, title, body, tag) {
   if(!res.ok) throw new Error("FCM send failed: "+(await res.text()).slice(0,400));
 }
 function authorized(request,env) {
-  const value=request.headers.get("Authorization")||"";
-  return !!env.SEERU_API_TOKEN && value==="Bearer "+env.SEERU_API_TOKEN;
+  const value=(request.headers.get("Authorization")||"").trim();
+  const expected=String(env.SEERU_API_TOKEN||"").trim();
+  return !!expected && value==="Bearer "+expected;
 }
 async function handleRequest(request,env) {
   const origin=request.headers.get("Origin");
