@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "/seeru-neet-command-center/",
   "name": "SEERU Medical NEET Command Center",
   "short_name": "SEERU",
   "description": "Personal NEET preparation dashboard and study tracker.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/seeru-neet-command-center/",
+  "scope": "/seeru-neet-command-center/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#080808",
