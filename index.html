@@ -588,6 +588,7 @@ const pages={
  if(revisions.length&&left>0){const mins=Math.min(left,30);plan.push({name:'Revise: '+revisions[0].topic,subject:revisions[0].subject,mins,tag:'REVISION'});left-=mins}
  if(left>=25)plan.push({name:'Timed question practice + error review',subject:'NEET practice',mins:Math.min(left,45),tag:'PRACTICE'});
  if(p.routineWake&&p.routineSleep&&p.routinePlanDate!==today())scheduleCoachRoutine(p,plan);
+  if(p.routineWake&&p.routineSleep&&data.tasks.some(t=>t.date===today()&&t.coachScheduled&&!t.done))rescheduleCoachTasksAroundFixedTime(today());
   const partnerTaskFor=name=>data.tasks.find(t=>t.date===today()&&t.partnerGenerated&&(t.partnerKey===name||t.partnerKey.startsWith(name+' · Part')));
  const taskToday=data.tasks.filter(t=>t.date===today()),done=taskToday.filter(t=>t.done).length;
  const futurePartnerTasks=data.tasks.filter(t=>(t.partnerGenerated||t.partnerDateTask)&&t.date>=today()&&(!testDate||t.date<=testDate)).sort((a,b)=>a.date.localeCompare(b.date));
@@ -635,7 +636,7 @@ function rescheduleCoachTasksAroundFixedTime(date){
  const manual=data.tasks.filter(x=>x.date===date&&x.manualTime&&x.startTime&&x.endTime);
  manual.forEach(x=>{const a=parse(x.startTime),b=parse(x.endTime);if(a!==null&&b!==null&&b>a)blocks.push({start:a,end:b})});
  blocks.sort((a,b)=>a.start-b.start);
- let cursor=wake,moved=0;
+ const now=new Date(),currentMinutes=now.getHours()*60+now.getMinutes(),nextQuarter=Math.ceil(currentMinutes/15)*15;let cursor=Math.max(wake,date===today()?nextQuarter:wake),moved=0;
  const isCoachAuto=x=>x.coachScheduled||((x.partnerGenerated||/^(Timed question practice|Finish: |Test prep: |Strengthen: |Revise: )/i.test(String(x.name||'')))&&!!x.coachTime);
  const auto=data.tasks.filter(x=>x.date===date&&isCoachAuto(x)&&!x.done).sort((a,b)=>{const aa=parse(String(a.coachTime||'').split('–')[0]),bb=parse(String(b.coachTime||'').split('–')[0]);return (aa??0)-(bb??0)});
  const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
