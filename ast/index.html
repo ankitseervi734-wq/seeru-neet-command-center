@@ -20,14 +20,15 @@ label{display:block;color:var(--muted);font-size:11px;letter-spacing:1.5px;margi
 <div class="tools"><button class="btn" id="mic">🎙 Voice</button><button class="btn" id="camera">📷 Scan text</button><button class="btn" id="clear">✕ Clear</button><input id="file" type="file" accept="image/*" capture="environment" hidden></div>
 <div class="actions"><span class="hint">Hindi ho ya English — AST khud samajh lega</span><button class="btn primary" id="search">Samjha de ↗</button></div><div class="status" id="status" aria-live="polite"></div></div>
 <div class="card result" id="result"><div class="eyebrow">WORD KA MATLAB</div><h2 id="title"></h2><div class="detected" id="detected"></div>
-<div class="section"><h3>SIMPLE MATLAB — HINGLISH</h3><p id="meaningRoman"></p></div>
-<div class="section"><h3>मतलब — आसान हिंदी</h3><p id="meaningHindi"></p></div>
+<div class="section" id="meaningEnglishSection" hidden><h3>SIMPLE MEANING — ENGLISH</h3><p id="meaningEnglish"></p></div>
+<div class="section" id="meaningHinglishSection"><h3>SIMPLE MATLAB — HINGLISH</h3><p id="meaningRoman"></p></div>
+<div class="section" id="meaningHindiSection"><h3>मतलब — आसान हिंदी</h3><p id="meaningHindi"></p></div>
 <div class="notice">Hindi, English aur kuch common Roman Hindi words bhi detect hote hain.</div></div>
 <div class="history"><h3>RECENT WORDS</h3><div id="saved"></div></div></div><aside class="detective"><div class="detective-art"><svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="49" cy="47" r="29" stroke="currentColor" stroke-width="7"/><path d="M70 69L101 100" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><circle cx="49" cy="47" r="18" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/><path d="M39 47h20M49 37v20" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/><path d="M25 18l-5-6M78 19l6-6" stroke="currentColor" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/></svg></div><div class="case-tag">AST INVESTIGATION UNIT</div><h2>Word Detective</h2><p>Har word ek clue hai. AST uski language pehchaan kar simple meaning tak pahunchne mein help karta hai.</p><span class="case-stamp">CASE FILE • 001</span></aside></div><div class="footer">AST • Ankit Seervi's Translator • Black Edition</div></main>
 <script>
 const $=id=>document.getElementById(id);let current="";
 const setStatus=t=>$("status").textContent=t;
-const romanHindiWords={andhkaar:"अंधकार",andhkar:"अंधकार",pyar:"प्यार",pyaar:"प्यार",mehnat:"मेहनत",prakash:"प्रकाश",paani:"पानी",pani:"पानी",khushi:"खुशी",dukh:"दुख",dost:"दोस्त",dosti:"दोस्ती",zindagi:"ज़िंदगी",accha:"अच्छा",achha:"अच्छा",bura:"बुरा",padhai:"पढ़ाई",samay:"समय",shukriya:"शुक्रिया",namaste:"नमस्ते",andhera:"अंधेरा",sundar:"सुंदर"};
+const romanHindiWords={andhkaar:"अंधकार",andhkar:"अंधकार",aashcharya:"आश्चर्य",aashchary:"आश्चर्य",ascharya:"आश्चर्य",ashcharya:"आश्चर्य",pyar:"प्यार",pyaar:"प्यार",mehnat:"मेहनत",prakash:"प्रकाश",paani:"पानी",pani:"पानी",khushi:"खुशी",dukh:"दुख",dost:"दोस्त",dosti:"दोस्ती",zindagi:"ज़िंदगी",accha:"अच्छा",achha:"अच्छा",bura:"बुरा",padhai:"पढ़ाई",samay:"समय",shukriya:"शुक्रिया",namaste:"नमस्ते",andhera:"अंधेरा",sundar:"सुंदर"};
 function isHindiScript(s){return /[\u0900-\u097F]/.test(s)}
 function romanHindiToScript(s){return romanHindiWords[s.toLowerCase().trim()]||s}
 function isRomanHindi(s){return !!romanHindiWords[s.toLowerCase().trim()]}
@@ -45,12 +46,13 @@ function romanizeHindi(s){
 async function lookup(){
  const q=$("word").value.trim();if(!q){setStatus("Pehle word likho.");return}
  current=q;$("result").classList.add("show");$("title").textContent=q;
- ["meaningRoman","meaningHindi"].forEach(id=>$(id).textContent="Loading…");
+ ["meaningEnglish","meaningRoman","meaningHindi"].forEach(id=>$(id).textContent="Loading…");
  setStatus("Language detect ho rahi hai…");
  const romanHindi=isRomanHindi(q),hindi=isHindiScript(q)||romanHindi,source=hindi?"Hindi":"English";
  const hindiInput=romanHindi?romanHindiToScript(q):q;
  if(romanHindi) $("title").textContent=hindiInput+" ("+q+")";
- $("detected").textContent="Detected language: "+source+" • Meaning: Hinglish + Hindi";
+ $("detected").textContent="Detected language: "+source+" • Meaning: "+(hindi?"English":"Hinglish + Hindi");
+ $("meaningEnglishSection").hidden=!hindi;$("meaningHinglishSection").hidden=hindi;$("meaningHindiSection").hidden=hindi;
  let english=hindi?await translate(hindiInput,"hi","en"):q;
  if(romanHindi&&q.toLowerCase().startsWith("andh"))english="darkness";
  if(!english){$("meaningRoman").textContent="Abhi meaning nahi mil paaya. Thodi der baad try karna.";setStatus("Translation unavailable.");return}
@@ -59,8 +61,13 @@ async function lookup(){
  const base=defs[0]||english;
  const hindiMeaning=hindi?await translate(english,"en","hi"):await translate(base,"en","hi");
  const safeHindi=hindiMeaning||(hindi?q:"Hindi meaning abhi fetch nahi ho paya.");
- $("meaningRoman").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"Simple words mein: jab aas-paas roshni na ho, usse darkness kehte hain.":"Simple words mein, iska matlab hai: "+romanizeHindi(safeHindi)+".";
- $("meaningHindi").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"अंधेरा, रोशनी की कमी — जब आस-पास उजाला न हो।":safeHindi;
+ if(hindi){
+   const known=romanHindi&&["aashcharya","aashchary","ascharya","ashcharya"].includes(q.toLowerCase())?"surprise; wonder; amazement":(english||"");
+   $("meaningEnglish").textContent=known||"English meaning could not be found. Try another spelling.";
+ }else{
+   $("meaningRoman").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"Simple words mein: jab aas-paas roshni na ho, usse darkness kehte hain.":"Simple words mein, iska matlab hai: "+romanizeHindi(safeHindi)+".";
+   $("meaningHindi").textContent=romanHindi&&q.toLowerCase().startsWith("andh")?"अंधेरा, रोशनी की कमी — जब आस-पास उजाला न हो।":safeHindi;
+ }
  setStatus("Ho gaya! Word ka simple matlab ready hai.");save(q);
 }
 $("search").onclick=lookup;$("word").addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter")lookup()});
