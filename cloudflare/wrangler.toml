@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
 binding = "REMINDERS"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "66b98703e6b44e5d9efe560f288b082b"
 
 [triggers]
 crons = ["* * * * *"]
