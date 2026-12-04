@@ -28,7 +28,7 @@ label{display:block;color:var(--muted);font-size:11px;letter-spacing:1.5px;margi
 <script>
 const $=id=>document.getElementById(id);let current="";
 const setStatus=t=>$("status").textContent=t;
-const romanHindiWords={andhkaar:"अंधकार",andhkar:"अंधकार",aashcharya:"आश्चर्य",aashchary:"आश्चर्य",ascharya:"आश्चर्य",ashcharya:"आश्चर्य",pyar:"प्यार",pyaar:"प्यार",mehnat:"मेहनत",prakash:"प्रकाश",paani:"पानी",pani:"पानी",khushi:"खुशी",dukh:"दुख",dost:"दोस्त",dosti:"दोस्ती",zindagi:"ज़िंदगी",accha:"अच्छा",achha:"अच्छा",bura:"बुरा",padhai:"पढ़ाई",samay:"समय",shukriya:"शुक्रिया",namaste:"नमस्ते",andhera:"अंधेरा",sundar:"सुंदर"};
+const romanHindiWords={asmanjash:"असमंजस",asamanjas:"असमंजस",asmanjas:"असमंजस",asmanjhas:"असमंजस",andhkaar:"अंधकार",andhkar:"अंधकार",aashcharya:"आश्चर्य",aashchary:"आश्चर्य",ascharya:"आश्चर्य",ashcharya:"आश्चर्य",pyar:"प्यार",pyaar:"प्यार",mehnat:"मेहनत",prakash:"प्रकाश",paani:"पानी",pani:"पानी",khushi:"खुशी",dukh:"दुख",dost:"दोस्त",dosti:"दोस्ती",zindagi:"ज़िंदगी",accha:"अच्छा",achha:"अच्छा",bura:"बुरा",padhai:"पढ़ाई",samay:"समय",shukriya:"शुक्रिया",namaste:"नमस्ते",andhera:"अंधेरा",sundar:"सुंदर"};
 function isHindiScript(s){return /[\u0900-\u097F]/.test(s)}
 function romanHindiToScript(s){return romanHindiWords[s.toLowerCase().trim()]||s}
 function isRomanHindi(s){return !!romanHindiWords[s.toLowerCase().trim()]}
@@ -55,6 +55,7 @@ async function lookup(){
  $("meaningEnglishSection").hidden=!hindi;$("meaningHinglishSection").hidden=hindi;$("meaningHindiSection").hidden=hindi;
  let english=hindi?await translate(hindiInput,"hi","en"):q;
  if(romanHindi&&q.toLowerCase().startsWith("andh"))english="darkness";
+ if(romanHindi&&["asmanjash","asamanjas","asmanjas","asmanjhas"].includes(q.toLowerCase()))english="confusion; dilemma; uncertainty";
  if(!english){$("meaningRoman").textContent="Abhi meaning nahi mil paaya. Thodi der baad try karna.";setStatus("Translation unavailable.");return}
  const entry=await dictionary(english);
  const defs=(entry?.meanings||[]).flatMap(m=>(m.definitions||[]).map(d=>d.definition)).filter(Boolean);
