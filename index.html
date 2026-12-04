@@ -421,6 +421,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--aqua);box-shadow:0 0 
 </aside>
 <main class="main">
 <header class="top"><div><div class="eyebrow" id="eyebrow">SEERU · NEET PREPARATION</div><div class="title" id="pageTitle">Dashboard</div><div class="sub" id="pageSub">Focus on today's work. Progress follows.</div></div></header>
+<section id="globalNotifyBanner" class="card notifybox" style="margin:0 0 16px;border:1px solid rgba(214,180,95,.7);background:linear-gradient(120deg,rgba(214,180,95,.16),#111410)">
+ <div class="sectionhead"><h2>🔔 SEERU Notifications</h2><span class="pill warn">SETUP REQUIRED</span></div>
+ <p class="muted small">Enable browser permission for study reminders and push alerts.</p>
+ <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="globalEnableNotifications" onclick="askNotificationPermission()">Enable Notifications</button><span class="muted small" id="globalNotifyStatus">Checking permission…</span></div>
+</section>
 <section id="content"></section>
 </main>
 </div><div class="toast" id="toast"></div>
@@ -518,7 +523,7 @@ function celebrate(message){
 }
 function askNotificationPermission(){
  if(!('Notification' in window)){toast('This browser does not support notifications');return}
- Notification.requestPermission().then(p=>{let statusText=p==='granted'?'Permission granted':p==='denied'?'Blocked — allow in site settings':'Not enabled';['notifyStatus','homeNotifyStatus'].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=statusText});if(p==='granted'){toast('Notifications enabled');scheduleMorningReminder();startSmartNotifications();setupFirebaseMessaging()}else toast('Allow notifications in your browser site settings')}).catch(()=>toast('Could not request notification permission'));
+ Notification.requestPermission().then(p=>{let statusText=p==='granted'?'Permission granted':p==='denied'?'Blocked — allow in site settings':'Not enabled';['notifyStatus','homeNotifyStatus','globalNotifyStatus'].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=statusText});if(p==='granted'){toast('Notifications enabled');scheduleMorningReminder();startSmartNotifications();setupFirebaseMessaging()}else toast('Allow notifications in your browser site settings')}).catch(()=>toast('Could not request notification permission'));
 }
 let reminderTimer=null;
 
@@ -640,11 +645,19 @@ function scheduleCoachRoutine(p,plan){
  items.forEach(item=>{let need=Math.max(15,Number(item.mins)||40);while(gi<gaps.length){const g=gaps[gi],available=g.end-g.start;if(available<25){gi++;continue}const duration=Math.min(need,available),from=g.start,to=from+duration,fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'),suffix=duration<need?' · Part 1':'';data.tasks.push({id:Date.now()+added*37+Math.floor(Math.random()*20),name:item.name+suffix,subject:item.subject,date,priority:'High',minutes:String(duration),done:false,coachScheduled:true,coachTime:fmt(from)+'–'+fmt(to)});g.start=to;added++;need-=duration;if(need<=0)break;gi++}});
  p.routinePlanDate=date;save();return added;
 }
+function updateGlobalNotificationBanner(){
+ const status=document.getElementById('globalNotifyStatus'),button=document.getElementById('globalEnableNotifications');
+ if(!status||!button)return;
+ const supported='Notification' in window;
+ status.textContent=!supported?'Notifications unsupported':Notification.permission==='granted'?'Permission granted on this browser':Notification.permission==='denied'?'Blocked — allow this site in browser settings':'Not enabled yet';
+ button.textContent=Notification.permission==='granted'?'Notifications Enabled':'Enable Notifications';
+ button.disabled=!supported||Notification.permission==='granted';
+}
 function render(page='dashboard'){
  syncStudyPartnerDailyTasks();
  const titles={partner:['SEERU Study Coach','Tell your coach your daily routine. It will fit NEET tasks around your commitments.'],dashboard:['Dashboard','Focus on today’s work. Progress follows.'],syllabus:['Syllabus tracker','Manage chapters, tasks and preparation strength.'],tasks:['Daily task manager','Turn your plan into focused study sessions.'],revision:['Revision manager','Schedule and track spaced revision.'],tests:['Test analyser','Understand scores, accuracy and weak subjects.'],mistakes:['Mistake notebook','Capture errors and make sure they do not repeat.'],otvc:['OTVC Investigation Lab','Train your mind to observe, reason, verify and conclude.'],habits:['Habit tracker','Build consistency one day at a time.'],roadmap:['Five-month roadmap','A flexible direction, not a rigid timetable.'],analytics:['Analytics & backup','See your trends and protect your data.']};
  document.getElementById('pageTitle').textContent=titles[page][0];document.getElementById('pageSub').textContent=titles[page][1];document.getElementById('eyebrow').textContent='SEERU MEDICAL COMMAND · NEET PREPARATION · '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}); 
- let el=document.getElementById('content');el.innerHTML=pages[page]();wire(page);document.documentElement.classList.remove('app-loading');
+ let el=document.getElementById('content');el.innerHTML=pages[page]();wire(page);document.documentElement.classList.remove('app-loading');updateGlobalNotificationBanner();
 }
 const pages={
  partner(){
@@ -675,7 +688,7 @@ const pages={
  },
  dashboard(){let total=data.chapters.length,done=data.chapters.filter(c=>c.status==='Complete').length,todayTasks=data.tasks.filter(t=>t.date===today()),tdone=todayTasks.filter(t=>t.done).length,last=data.tests.at(-1);
  return `
-${('Notification' in window)&&Notification.permission==='granted'?'':'<div class="card notifybox" style="border:1px solid rgba(214,180,95,.55);background:linear-gradient(120deg,rgba(214,180,95,.13),#111410)"><div class="sectionhead"><h2>🔔 Turn on SEERU notifications</h2><span class="pill warn">ACTION NEEDED</span></div><p class="muted small">Allow notifications to receive study reminders, revision alerts, test countdown alerts and focus-session celebrations.</p><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><button id="homeEnableNotifications">Enable Notifications</button><span class="muted small" id="homeNotifyStatus">'+(('Notification' in window)&&Notification.permission==='denied'?'Blocked — allow this site in browser settings':'Not enabled yet')+'</span></div></div>'}
+
 <section class="command-hero"><div class="hero-copy"><div class="hero-kicker"><span class="pulse-dot"></span> SEERU INTELLIGENCE DIVISION <span class="hero-code">MED / DETECTIVE UNIT · 01</span></div><h2>Think like a <em>doctor.</em><br>Investigate like a <em>detective.</em></h2><p>Observe the concept. Find the weak link. Solve with precision.</p><div class="hero-tags"><span>✚ MEDICAL SCIENCE</span><span>⌕ CASE ANALYSIS</span><span>⌁ NEET COMMAND</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-core"><svg viewBox="0 0 120 120" role="img"><path d="M60 13v94M13 60h94" stroke="#d9bd75" stroke-width="1" opacity=".18"/><path d="M50 22h20v27h27v22H70v27H50V71H23V49h27z" fill="none" stroke="#e7d18f" stroke-width="3" stroke-linejoin="round"/><circle cx="60" cy="60" r="45" fill="none" stroke="#74c8c1" stroke-width="1.2" stroke-dasharray="3 6" opacity=".8"/><path d="M80 82l19 19" stroke="#74c8c1" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="75" r="15" fill="#121a19" stroke="#74c8c1" stroke-width="3"/><path d="M68 75h16M76 67v16" stroke="#74c8c1" stroke-width="1.5" opacity=".8"/></svg></div><span class="hero-chip chip-top">✚ VITAL SIGNS: READY</span><span class="hero-chip chip-bottom">⌕ CASE FILE: NEET 2027</span><span class="hero-cross">✚</span></div><div class="hero-bottom"><span>FIELD STATUS <b>ACTIVE</b></span><span>KNOWLEDGE IS YOUR BEST DIAGNOSTIC TOOL</span><span>EST. 2026 <i>•</i> SEERU</span></div></section><div class="grid">
  <div class="card"><div class="muted small">SYLLABUS COMPLETED</div><div class="stat">${pct(done,total)}%</div><div class="muted small">${done} / ${total} chapters</div>${progress(done,total)}</div>
  <div class="card"><div class="muted small">TODAY'S TASKS</div><div class="stat">${tdone}/${todayTasks.length}</div><div class="muted small">Tasks completed</div>${progress(tdone,todayTasks.length)}</div>
