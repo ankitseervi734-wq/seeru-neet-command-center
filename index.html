@@ -449,7 +449,7 @@ function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
 function pct(a,b){return b?Math.round(a/b*100):0}
 function progress(a,b){return `<div class="bar"><span style="width:${pct(a,b)}%"></span></div>`}
-function today(){return new Date().toISOString().slice(0,10)}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function subjectStats(s){let a=data.chapters.filter(c=>c.subject===s),n=a.filter(c=>c.status==='Complete').length;return {n,total:a.length,p:pct(n,a.length)}}
 function go(page){
  document.querySelectorAll('.nav button[data-page],.more-menu button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
@@ -556,7 +556,7 @@ function scheduleCoachRoutine(p,plan){
  String(p.routineCommitments||'').split(/\n+/).forEach(line=>{const m=line.match(/(\d{1,2}:\d{2})\s*[-–to]+\s*(\d{1,2}:\d{2})/i);if(!m)return;const a=parse(m[1]),b=parse(m[2]);if(a!==null&&b!==null&&b>a&&b>start&&a<end)blocks.push({start:Math.max(a,start),end:Math.min(b,end)})});
  data.tasks.filter(t=>t.date===date&&t.manualTime&&t.startTime&&t.endTime).forEach(t=>{const a=parse(t.startTime),b=parse(t.endTime);if(a!==null&&b!==null&&b>a&&b>start&&a<end)blocks.push({start:Math.max(a,start),end:Math.min(b,end)})});
  blocks.sort((a,b)=>a.start-b.start);
- const gaps=[];let cursor=start;blocks.forEach(b=>{if(b.start>cursor)gaps.push({start:cursor,end:b.start});cursor=Math.max(cursor,b.end)});if(cursor<end)gaps.push({start:cursor,end});
+ const now=new Date(),liveMinutes=now.getHours()*60+now.getMinutes(),startAt=Math.max(start,date===today()?Math.ceil(liveMinutes/15)*15:start);const gaps=[];let cursor=startAt;blocks.filter(b=>b.end>startAt).forEach(b=>{if(b.start>cursor)gaps.push({start:cursor,end:b.start});cursor=Math.max(cursor,b.end)});if(cursor<end)gaps.push({start:cursor,end});
  const manual=data.tasks.filter(t=>t.date===date&&t.manualTime);
  const items=(plan||[]).filter(x=>x&&x.name&&Number(x.mins)>0&&!manual.some(t=>t.name===x.name||t.name.startsWith(x.name+' ·')));if(!items.length&&manual.length){p.routinePlanDate=date;save();return 0}if(!items.length)return 0;
  data.tasks=data.tasks.filter(t=>!t.coachScheduled||t.date!==date||t.done||t.manualTime);
@@ -637,7 +637,7 @@ function rescheduleCoachTasksAroundFixedTime(date){
  blocks.sort((a,b)=>a.start-b.start);
  const now=new Date(),currentMinutes=now.getHours()*60+now.getMinutes(),startAt=date===today()?Math.max(wake,Math.ceil(currentMinutes/15)*15):wake;
  let cursor=startAt,moved=0;
- const auto=data.tasks.filter(x=>x.date===date&&!x.done&&!x.manualTime&&(x.coachScheduled||(x.coachTime&&(x.partnerGenerated||/^(Timed question practice|Finish: |Test prep: |Strengthen: |Revise: )/i.test(String(x.name||'')))))).sort((a,b)=>{const aa=parse(String(a.coachTime||'').split('–')[0]),bb=parse(String(b.coachTime||'').split('–')[0]);return (aa??0)-(bb??0)});
+ const auto=data.tasks.filter(x=>x.date===date&&!x.done&&!x.manualTime&&(x.coachScheduled||!!x.coachTime)).sort((a,b)=>{const aa=parse(String(a.coachTime||'').split('–')[0]),bb=parse(String(b.coachTime||'').split('–')[0]);return (aa??0)-(bb??0)});
  const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  auto.forEach(task=>{
   const duration=Math.max(15,Number(task.minutes)||40);let placed=false;
