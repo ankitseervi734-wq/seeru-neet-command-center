@@ -1,4 +1,4 @@
-name = "seeru-push-scheduler"
+name = "seeru-neet-command-center"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
