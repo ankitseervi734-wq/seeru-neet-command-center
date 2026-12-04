@@ -589,7 +589,7 @@ const pages={
  if(left>=25)plan.push({name:'Timed question practice + error review',subject:'NEET practice',mins:Math.min(left,45),tag:'PRACTICE'});
  if(p.routineWake&&p.routineSleep&&p.routinePlanDate!==today())scheduleCoachRoutine(p,plan);
   if(p.routineWake&&p.routineSleep&&data.tasks.some(t=>t.date===today()&&t.coachScheduled&&!t.done))rescheduleCoachTasksAroundFixedTime(today());
-  const partnerTaskFor=name=>data.tasks.find(t=>t.date===today()&&t.partnerGenerated&&(t.partnerKey===name||t.partnerKey.startsWith(name+' · Part')));
+  const partnerTaskFor=name=>data.tasks.find(t=>t.date===today()&&!t.done&&(t.coachScheduled||t.partnerGenerated)&&(t.name===name||t.name.startsWith(name+' · Part')||t.partnerKey===name||String(t.partnerKey||'').startsWith(name+' · Part')));
  const taskToday=data.tasks.filter(t=>t.date===today()),done=taskToday.filter(t=>t.done).length;
  const futurePartnerTasks=data.tasks.filter(t=>(t.partnerGenerated||t.partnerDateTask)&&t.date>=today()&&(!testDate||t.date<=testDate)).sort((a,b)=>a.date.localeCompare(b.date));
  const groupedFuture=[...new Set(futurePartnerTasks.map(t=>t.date))].map(day=>({day,items:futurePartnerTasks.filter(t=>t.date===day)}));
@@ -632,19 +632,17 @@ function rescheduleCoachTasksAroundFixedTime(date){
  const wake=parse(String(p.routineWake||'06:00').padStart(5,'0')),sleep=parse(String(p.routineSleep||'23:00').padStart(5,'0'));
  if(wake===null||sleep===null||sleep<=wake)return 0;
  const blocks=[];
- String(p.routineCommitments||'').split(/\\r?\\n+/).forEach(line=>{const m=line.match(/([0-9]{1,2}:[0-9]{2})\\s*[-–to]+\\s*([0-9]{1,2}:[0-9]{2})/i);if(!m)return;const a=parse(m[1].padStart(5,'0')),b=parse(m[2].padStart(5,'0'));if(a!==null&&b!==null&&b>a&&b>wake&&a<sleep)blocks.push({start:Math.max(a,wake),end:Math.min(b,sleep)})});
- const manual=data.tasks.filter(x=>x.date===date&&x.manualTime&&x.startTime&&x.endTime);
- manual.forEach(x=>{const a=parse(x.startTime),b=parse(x.endTime);if(a!==null&&b!==null&&b>a)blocks.push({start:a,end:b})});
+ String(p.routineCommitments||'').split(/\r?\n+/).forEach(line=>{const m=line.match(/([0-9]{1,2}:[0-9]{2})\s*[-–to]+\s*([0-9]{1,2}:[0-9]{2})/i);if(!m)return;const a=parse(m[1].padStart(5,'0')),b=parse(m[2].padStart(5,'0'));if(a!==null&&b!==null&&b>a&&b>wake&&a<sleep)blocks.push({start:Math.max(a,wake),end:Math.min(b,sleep)})});
+ data.tasks.filter(x=>x.date===date&&x.manualTime&&x.startTime&&x.endTime).forEach(x=>{const a=parse(x.startTime),b=parse(x.endTime);if(a!==null&&b!==null&&b>a)blocks.push({start:a,end:b})});
  blocks.sort((a,b)=>a.start-b.start);
- const now=new Date(),currentMinutes=now.getHours()*60+now.getMinutes(),nextQuarter=Math.ceil(currentMinutes/15)*15;let cursor=Math.max(wake,date===today()?nextQuarter:wake),moved=0;
- const isCoachAuto=x=>x.coachScheduled||((x.partnerGenerated||/^(Timed question practice|Finish: |Test prep: |Strengthen: |Revise: )/i.test(String(x.name||'')))&&!!x.coachTime);
- const auto=data.tasks.filter(x=>x.date===date&&isCoachAuto(x)&&!x.done).sort((a,b)=>{const aa=parse(String(a.coachTime||'').split('–')[0]),bb=parse(String(b.coachTime||'').split('–')[0]);return (aa??0)-(bb??0)});
+ const now=new Date(),currentMinutes=now.getHours()*60+now.getMinutes(),startAt=date===today()?Math.max(wake,Math.ceil(currentMinutes/15)*15):wake;
+ let cursor=startAt,moved=0;
+ const auto=data.tasks.filter(x=>x.date===date&&!x.done&&!x.manualTime&&(x.coachScheduled||(x.coachTime&&(x.partnerGenerated||/^(Timed question practice|Finish: |Test prep: |Strengthen: |Revise: )/i.test(String(x.name||'')))))).sort((a,b)=>{const aa=parse(String(a.coachTime||'').split('–')[0]),bb=parse(String(b.coachTime||'').split('–')[0]);return (aa??0)-(bb??0)});
  const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  auto.forEach(task=>{
-  const duration=Math.max(15,Number(task.minutes)||40);
-  let placed=false;
+  const duration=Math.max(15,Number(task.minutes)||40);let placed=false;
   for(const block of blocks){
-   if(cursor+duration<=block.start){task.coachTime=fmt(cursor)+'–'+fmt(cursor+duration);task.coachNeedsReschedule=false;cursor+=duration;placed=true;break}
+   if(cursor<block.start&&cursor+duration<=block.start){task.coachTime=fmt(cursor)+'–'+fmt(cursor+duration);task.coachNeedsReschedule=false;cursor+=duration;placed=true;break}
    if(cursor<block.end)cursor=block.end;
   }
   if(!placed&&cursor+duration<=sleep){task.coachTime=fmt(cursor)+'–'+fmt(cursor+duration);task.coachNeedsReschedule=false;cursor+=duration;placed=true}
