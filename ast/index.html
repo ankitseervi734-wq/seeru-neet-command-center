@@ -20,8 +20,12 @@ label{display:block;color:var(--muted);font-size:11px;letter-spacing:1.5px;margi
 <div class="tools"><button class="btn" id="mic">🎙 Voice</button><button class="btn" id="camera">📷 Scan text</button><button class="btn" id="clear">✕ Clear</button><input id="file" type="file" accept="image/*" capture="environment" hidden></div>
 <div class="actions"><span class="hint">English → Hindi • Hindi → English</span><button class="btn primary" id="search">Explain word ↗</button></div><div class="status" id="status" aria-live="polite"></div></div>
 <div class="card result" id="result"><div class="eyebrow">AST WORD EXPLAINER</div><h2 id="title"></h2><div class="detected" id="detected"></div>
-<div class="section"><h3 id="meaningLabel">MEANING</h3><p id="meaning"></p></div>
-<div class="example"><strong>ONE SIMPLE EXAMPLE</strong><p id="example"></p></div>
+<div class="section"><h3>MEANING — HINGLISH</h3><p id="meaningRoman"></p></div>
+<div class="section"><h3>मतलब — हिंदी</h3><p id="meaningHindi"></p></div>
+<div class="section"><h3>EXAMPLE — 3 LANGUAGES</h3>
+<div class="example"><strong>1. ENGLISH</strong><p id="exampleEnglish"></p></div>
+<div class="example"><strong>2. HINGLISH</strong><p id="exampleRoman"></p></div>
+<div class="example"><strong>3. हिंदी</strong><p id="exampleHindi"></p></div></div>
 <div class="notice">AST automatically detects Devanagari Hindi and English text. Roman Hindi (e.g. “pyaar”) can sometimes be mistaken for English. Machine translations may need checking for unusual words.</div></div>
 <div class="history"><h3>RECENT WORDS</h3><div id="saved"></div></div><div class="footer">AST • Ankit Seervi's Translator • Purple Edition</div></main>
 <script>
@@ -33,32 +37,36 @@ async function dictionary(word){try{const r=await fetch("https://api.dictionarya
 function recent(){try{return JSON.parse(localStorage.getItem("astRecent")||"[]")}catch(e){return []}}
 function save(q){let a=recent().filter(x=>x!==q);a.unshift(q);localStorage.setItem("astRecent",JSON.stringify(a.slice(0,12)));renderRecent()}
 function renderRecent(){$("saved").innerHTML="";recent().forEach(w=>{const b=document.createElement("button");b.className="btn";b.textContent=w;b.onclick=()=>{$("word").value=w;lookup()};$("saved").append(b)})}
+function romanizeHindi(s){
+ const m={"अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri","ए":"e","ऐ":"ai","ओ":"o","औ":"au","क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ड़":"r","ढ़":"rh","ा":"aa","ि":"i","ी":"ee","ु":"u","ू":"oo","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ः":"h","ँ":"n","्":"","़":"","।":".","॥":"."};
+ const consonants="कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहड़ढ़";let out="",chars=[...s];
+ for(let i=0;i<chars.length;i++){let ch=chars[i],next=chars[i+1];if(consonants.includes(ch)){out+=m[ch]||ch;if(!next||!(next in m)||!"ािीुूृेैोौंःँ़्".includes(next))out+="a";continue}out+=m[ch]??ch}
+ return out.replace(/\s+/g," ").trim();
+}
 async function lookup(){
  const q=$("word").value.trim();if(!q){setStatus("Pehle word likho.");return}
- current=q;$("result").classList.add("show");$("title").textContent=q;$("meaning").textContent="Meaning dhoondh raha hoon…";$("example").textContent="Simple example bana raha hoon…";setStatus("Language detect ho rahi hai…");
- const hindi=isHindiScript(q),source=hindi?"Hindi":"English",target=hindi?"English":"Hindi";
- $("detected").textContent="Detected language: "+source+"  →  Explaining in: "+target;
- $("meaningLabel").textContent=target.toUpperCase()+" MEANING";
+ current=q;$("result").classList.add("show");$("title").textContent=q;
+ ["meaningRoman","meaningHindi","exampleEnglish","exampleRoman","exampleHindi"].forEach(id=>$(id).textContent="Loading…");
+ setStatus("Language detect ho rahi hai…");
+ const hindi=isHindiScript(q),source=hindi?"Hindi":"English";
+ $("detected").textContent="Detected language: "+source+" • Meaning: Hinglish + Hindi • Examples: English + Hinglish + Hindi";
  let english=hindi?await translate(q,"hi","en"):q;
- if(!english){$("meaning").textContent="Translation service abhi response nahi de rahi. Thodi der baad try karo.";setStatus("Translation unavailable.");return}
+ if(!english){$("meaningRoman").textContent="Translation service abhi available nahi hai.";setStatus("Translation unavailable.");return}
  const entry=await dictionary(english);
  const defs=(entry?.meanings||[]).flatMap(m=>(m.definitions||[]).map(d=>d.definition)).filter(Boolean);
- let base=defs[0]||english;
- let meaning=hindi?english:await translate(base,"en","hi");
- if(!meaning)meaning=hindi?english:"Is word ka Hindi meaning abhi fetch nahi ho paya.";
- $("meaning").textContent=meaning;
- let dictExample=(entry?.meanings||[]).flatMap(m=>(m.definitions||[]).map(d=>d.example).filter(Boolean))[0];
- let ex="";
- if(dictExample){
-   ex=hindi?dictExample:dictExample+"\n"+(await translate(dictExample,"en","hi"));
- }else if(hindi){
-   ex="For example: “"+q+"” ka use us situation mein hota hai jahan “"+english+"” wali baat describe ki ja rahi ho.";
- }else{
-   const simple=await translate(base,"en","hi");
-   ex="Socho kisi situation mein "+(simple||meaning)+" ho raha hai — us situation ko describe karne ke liye “"+q+"” word use hota hai.";
- }
- $("example").textContent=ex;
- setStatus("Done. Simple meaning aur example ready.");save(q);
+ const base=defs[0]||english;
+ const hindiMeaning=hindi?await translate(english,"en","hi"):await translate(base,"en","hi");
+ const safeHindi=hindiMeaning||(hindi?q:"Hindi meaning abhi fetch nahi ho paya.");
+ $("meaningRoman").textContent=romanizeHindi(safeHindi);
+ $("meaningHindi").textContent=safeHindi;
+ const dictExample=(entry?.meanings||[]).flatMap(m=>(m.definitions||[]).map(d=>d.example).filter(Boolean))[0];
+ let exEn=dictExample||(hindi?"The word “"+english+"” is used to express this meaning.":"I learned a new word today.");
+ let exHi=await translate(exEn,"en","hi");
+ if(!exHi)exHi="Aaj maine ek naya shabd seekha.";
+ $("exampleEnglish").textContent=exEn;
+ $("exampleHindi").textContent=exHi;
+ $("exampleRoman").textContent=romanizeHindi(exHi);
+ setStatus("Done. Meaning Hinglish aur Hindi mein; example teen languages mein ready.");save(q);
 }
 $("search").onclick=lookup;$("word").addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter")lookup()});
 $("clear").onclick=()=>{$("word").value="";$("result").classList.remove("show");setStatus("")};
