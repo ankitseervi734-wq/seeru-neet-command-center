@@ -636,7 +636,8 @@ function rescheduleCoachTasksAroundFixedTime(date){
  manual.forEach(x=>{const a=parse(x.startTime),b=parse(x.endTime);if(a!==null&&b!==null&&b>a)blocks.push({start:a,end:b})});
  blocks.sort((a,b)=>a.start-b.start);
  let cursor=wake,moved=0;
- const isCoachAuto=x=>x.coachScheduled||((x.partnerGenerated||/^(Timed question practice|Finish: |Test prep: |Strengthen: |Revise: )/i.test(String(x.name||'')))&&!!x.coachTime);\n const auto=data.tasks.filter(x=>x.date===date&&isCoachAuto(x)&&!x.done).sort((a,b)=>{const aa=parse(String(a.coachTime||'').split('–')[0]),bb=parse(String(b.coachTime||'').split('–')[0]);return (aa??0)-(bb??0)});
+ const isCoachAuto=x=>x.coachScheduled||((x.partnerGenerated||/^(Timed question practice|Finish: |Test prep: |Strengthen: |Revise: )/i.test(String(x.name||'')))&&!!x.coachTime);
+ const auto=data.tasks.filter(x=>x.date===date&&isCoachAuto(x)&&!x.done).sort((a,b)=>{const aa=parse(String(a.coachTime||'').split('–')[0]),bb=parse(String(b.coachTime||'').split('–')[0]);return (aa??0)-(bb??0)});
  const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  auto.forEach(task=>{
   const duration=Math.max(15,Number(task.minutes)||40);
