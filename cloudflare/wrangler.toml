@@ -1,0 +1,10 @@
+name = "seeru-push-scheduler"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "REMINDERS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[triggers]
+crons = ["* * * * *"]
